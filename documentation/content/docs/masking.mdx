@@ -20,8 +20,8 @@ The rules look at **key names**, not at values. The exceptions are `Bearer` and 
 
 A body that starts with `{` or `[` and parses as JSON is walked at every depth. A key is sensitive when either is true:
 
-- After lowercasing and removing everything but letters and digits, the key **contains** one of `token`, `password`, `passwd`, `secret`, `authorization`, `cookie`, `apikey`, `sessionid`, `cardnumber`.
-- The normalized key **equals** one of `cvv`, `cvc`, `ssn`, `otp`, `pin`.
+- After lowercasing and removing everything but letters and digits, the key **contains** one of `token`, `password`, `passwd`, `secret`, `authorization`, `cookie`, `apikey`, `sessionid`, `cardnumber`, `credential`, `privatekey`, `signature`.
+- The normalized key **equals** one of `cvv`, `cvc`, `ssn`, `otp`, `pin`, `auth`.
 
 The value of a sensitive key is replaced with `"***"`, even if that value is an object or an array. String values under other keys are checked again as text, so stringified JSON inside JSON is masked too.
 
@@ -46,7 +46,7 @@ becomes
 
 ### 2. Text bodies
 
-Bodies that aren't JSON, such as decoded protobuf, query strings and log-style text, are matched as `key: value` or `key=value`. The key matches when it contains one of `token`, `password`, `passwd`, `secret`, `authorization`, `cookie`, `api key`, `session id`, `card number`. In the last three, `_`, `-` or nothing may sit between the words. Case doesn't matter. The exact-match words (`cvv`, `pin` and so on) are **not** matched in text, because short words like these appear in ordinary text too often.
+Bodies that aren't JSON, such as decoded protobuf, query strings and log-style text, are matched as `key: value` or `key=value`. The key matches when it contains one of `token`, `password`, `passwd`, `secret`, `authorization`, `cookie`, `api key`, `session id`, `card number`, `credential`, `private key`, `signature`. In `api key`, `session id`, `card number` and `private key`, `_`, `-` or nothing may sit between the words. Case doesn't matter. The exact-match words (`cvv`, `pin` and so on) are **not** matched in text, because short words like these appear in ordinary text too often.
 
 ```text
 a=1&token=xyz&b=2           →  a=1&token=***&b=2

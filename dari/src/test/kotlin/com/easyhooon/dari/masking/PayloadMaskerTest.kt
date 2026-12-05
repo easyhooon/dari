@@ -59,6 +59,17 @@ class PayloadMaskerTest {
         assertTrue(PayloadMasker.isSensitiveKey("PIN"))
         assertFalse(PayloadMasker.isSensitiveKey("pinned"))
         assertFalse(PayloadMasker.isSensitiveKey("lessons"))
+        assertTrue(PayloadMasker.isSensitiveKey("Auth"))
+        assertFalse(PayloadMasker.isSensitiveKey("author"))
+    }
+
+    @Test
+    fun `masks credential, private key and signature keys`() {
+        assertEquals(
+            """{"credential":"***","private_key":"***","X-Signature":"***","auth":"***","author":"kim"}""",
+            PayloadMasker.maskText("""{"credential":"c","private_key":"p","X-Signature":"s","auth":"a","author":"kim"}"""),
+        )
+        assertEquals("privateKey=***&id=1", PayloadMasker.maskText("privateKey=p&id=1"))
     }
 
     @Test

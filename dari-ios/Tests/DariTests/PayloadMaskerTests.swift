@@ -18,6 +18,16 @@ final class PayloadMaskerTests: XCTestCase {
         XCTAssertEqual(PayloadMasker.maskText("plain"), "plain")
     }
 
+    func testMasksCredentialPrivateKeyAndSignatureKeys() throws {
+        let masked = try XCTUnwrap(PayloadMasker.maskText(#"{"credential":"c","private_key":"p","X-Signature":"s","auth":"a","author":"kim"}"#))
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(masked.utf8)) as? [String: Any])
+        for key in ["credential", "private_key", "X-Signature", "auth"] {
+            XCTAssertEqual(object[key] as? String, "***", key)
+        }
+        XCTAssertEqual(object["author"] as? String, "kim")
+        XCTAssertEqual(PayloadMasker.maskText("privateKey=p&id=1"), "privateKey=***&id=1")
+    }
+
     func testMasksValueOfSensitiveNameValuePair() throws {
         let masked = try XCTUnwrap(PayloadMasker.maskText(
             #"[{"name":"Authorization","value":"xyz"},{"Key":"X-Api-Key","Value":{"v":"k"}},{"name":"Accept","value":"json"},{"name":7,"value":"keep"},{"NAME":"id","key":"Cookie","VALUE":"c"}]"#

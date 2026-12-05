@@ -9,13 +9,14 @@ package enum PayloadMasker {
     // Matched against keys lowercased with separators removed, e.g. "Access-Token" -> "accesstoken".
     private static let sensitiveKeyParts = [
         "token", "password", "passwd", "secret", "authorization", "cookie", "apikey", "sessionid", "cardnumber",
+        "credential", "privatekey", "signature",
     ]
-    private static let sensitiveKeys: Set<String> = ["cvv", "cvc", "ssn", "otp", "pin"]
+    private static let sensitiveKeys: Set<String> = ["cvv", "cvc", "ssn", "otp", "pin", "auth"]
     private static let pairNameFields: Set<String> = ["name", "key"]
     private static let pairValueField = "value"
 
     private static let keyValue = try! NSRegularExpression(
-        pattern: #"(?i)\b([\w.\-]*(?:token|password|passwd|secret|authorization|cookie|api[_\-]?key|session[_\-]?id|card[_\-]?number)[\w.\-]*)(["']?\s*[:=]\s*)("(?:[^"\\]|\\.)*"|'[^']*'|[^\s,;&}\]]+)"#
+        pattern: #"(?i)\b([\w.\-]*(?:token|password|passwd|secret|authorization|cookie|api[_\-]?key|session[_\-]?id|card[_\-]?number|credential|private[_\-]?key|signature)[\w.\-]*)(["']?\s*[:=]\s*)("(?:[^"\\]|\\.)*"|'[^']*'|[^\s,;&}\]]+)"#
     )
     private static let authScheme = try! NSRegularExpression(pattern: #"(?i)\b(Bearer|Basic)\s+[A-Za-z0-9._~+/\-]+=*"#)
 
