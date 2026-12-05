@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.web.WebContentView
 import com.easyhooon.dari.DeliveryStatus
 import com.easyhooon.dari.MessageDirection
+import com.easyhooon.dari.WebHost
 import com.easyhooon.dari.interceptor.DariInterceptor
 import com.easyhooon.dari.interceptor.ProtobufDariInterceptor
 import java.lang.ref.Reference
@@ -673,6 +674,34 @@ class DariHooksTest {
     }
 
     @Test
+    fun `a plain WebView is recorded as WEB_VIEW`() {
+        val webView = WebView(ApplicationProvider.getApplicationContext())
+        val bridge = Any()
+        DariHooks.addJavascriptInterface(webView, bridge, "Android")
+        DariHooks.onMappedCall(REQUEST, bridge, arrayOf("a", "1", null))
+
+        assertEquals(listOf(WebHost.WEB_VIEW), created.single().hosts)
+    }
+
+    @Test
+    fun `a WebContent page is recorded as WEB_CONTENT and keeps it across re-attach`() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val engine = object : WebViewClient() {}
+        val bridge = Any()
+        val firstView = engineView(activity, engine)
+        activity.setContentView(firstView)
+        DariHooks.addJavascriptInterface(firstView, bridge, "Android")
+        DariHooks.onMappedCall(REQUEST, bridge, arrayOf("a", "1", null))
+
+        val secondView = engineView(activity, engine)
+        activity.setContentView(secondView)
+        DariHooks.onVisitedHistory(secondView, "https://page")
+        DariHooks.onMappedCall(REQUEST, bridge, arrayOf("b", "2", null))
+
+        assertEquals(listOf(WebHost.WEB_CONTENT), created.single().hosts)
+    }
+
+    @Test
     fun `a broken spec never throws into the bridge`() {
         DariHooks.onMappedCall("not json", null, arrayOf("x"))
         assertEquals(emptyList<String>(), calls)
@@ -681,6 +710,11 @@ class DariHooksTest {
     private class RecordingInterceptor(override val tag: String?) : ProtobufDariInterceptor {
         val calls = mutableListOf<String>()
         var lastBytes: ByteArray? = null
+        val hosts = mutableListOf<WebHost>()
+
+        override fun onWebHostChanged(webHost: WebHost) {
+            hosts += webHost
+        }
 
         override fun onPageUrlChanged(url: String?) {
             calls += "$tag url $url"

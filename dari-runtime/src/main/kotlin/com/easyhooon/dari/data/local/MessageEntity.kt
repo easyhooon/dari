@@ -10,6 +10,7 @@ import com.easyhooon.dari.MessageStatus
 import com.easyhooon.dari.PayloadContentType
 import com.easyhooon.dari.PayloadDecodeStatus
 import com.easyhooon.dari.RawPayloadPreview
+import com.easyhooon.dari.WebHost
 
 @Entity(tableName = "messages")
 internal data class MessageEntity(
@@ -41,6 +42,7 @@ internal data class MessageEntity(
     val requestTimestamp: Long = System.currentTimeMillis(),
     val responseTimestamp: Long? = null,
     val delivery: DeliveryStatus? = null,
+    val webHost: WebHost? = null,
 )
 
 internal fun MessageEntry.toEntity(): MessageEntity = MessageEntity(
@@ -70,6 +72,7 @@ internal fun MessageEntry.toEntity(): MessageEntity = MessageEntity(
     requestTimestamp = requestTimestamp,
     responseTimestamp = responseTimestamp,
     delivery = delivery,
+    webHost = webHost,
 )
 
 internal fun MessageEntity.toMessageEntry(): MessageEntry = MessageEntry(
@@ -104,6 +107,7 @@ internal fun MessageEntity.toMessageEntry(): MessageEntry = MessageEntry(
     requestTimestamp = requestTimestamp,
     responseTimestamp = responseTimestamp,
     delivery = delivery,
+    webHost = webHost,
 )
 
 private fun payloadMetadata(

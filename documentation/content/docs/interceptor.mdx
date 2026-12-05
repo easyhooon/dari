@@ -153,6 +153,8 @@ With `androidx.web`'s `WebContent`, a page outlives its views: every `attach()` 
 
 The Gradle plugin keys the page by the engine's `WebViewClient`, which survives re-attach. A new `WebContentView` takes over the page's interceptors and URL when it reports a URL or gets a JavaScript interface. If the app sets a new client on every attach, the page goes to the new view only when no attached view shows it and the view's history continues the page's history. Give each `WebContent` its own `WebViewClient` instance: engines sharing one, such as a singleton, are recorded as one page. Until the new view reports, calls go to the previous view; if that view was already collected, they stay on the page the bridge was registered on. The WebView seen last is used only when neither is known, and calls are recorded without a page URL only when there is none.
 
+Messages from a `WebContent` page show a **WebContent** chip in the in-app inspector and the desktop app, and carry `"web_host": "WEB_CONTENT"` in exports. With the Gradle plugin this is recorded for you; a manual interceptor can call `onWebHostChanged(WebHost.WEB_CONTENT)`. Plain WebView messages show no chip.
+
 A response produced while no view is attached is still recorded as `SUCCESS`, even if the app drops it because it has no view to call `evaluateJavascript` on. Dari records the call, not its delivery.
 
 ## Fire-and-Forget

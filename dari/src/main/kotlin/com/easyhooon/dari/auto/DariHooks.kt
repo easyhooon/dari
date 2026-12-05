@@ -8,6 +8,7 @@ import android.webkit.WebViewClient
 import com.easyhooon.dari.Dari
 import com.easyhooon.dari.DeliveryStatus
 import com.easyhooon.dari.MessageDirection
+import com.easyhooon.dari.WebHost
 import com.easyhooon.dari.auto.BridgeMapping.Kind
 import com.easyhooon.dari.interceptor.DariInterceptor
 import com.easyhooon.dari.interceptor.ProtobufDariInterceptor
@@ -80,6 +81,9 @@ object DariHooks {
 
         // Back-forward URLs of the view last showing it; set only for androidx.web pages.
         var history: List<String>? = null
+
+        // Set from the first view seen; every view of one page is the same kind.
+        var webHost: WebHost? = null
     }
 
     private class OpenRequest(val interceptor: DariInterceptor, val handlerName: String)
@@ -111,6 +115,7 @@ object DariHooks {
         try {
             synchronized(lock) {
                 val state = engineState(webView) ?: webViews.getOrPut(webView) { WebViewState(name) }
+                recordHost(state, webView)
                 if (state.jsName == null) state.jsName = name
                 if (bridge != null) {
                     val others = bridges[bridge]?.webViews.orEmpty()
@@ -133,6 +138,7 @@ object DariHooks {
         try {
             synchronized(lock) {
                 val state = engineState(webView) ?: webViews.getOrPut(webView) { WebViewState(null) }
+                recordHost(state, webView)
                 state.pageUrl = url
                 state.interceptors.values.forEach { it.onPageUrlChanged(url) }
                 lastWebView = WeakReference(webView)
@@ -153,6 +159,7 @@ object DariHooks {
         val previous = webViews.put(webView, state)
         if (state.jsName == null) state.jsName = previous?.jsName
         state.history = historyOf(webView)
+        recordHost(state, webView)
         bridges.entries
             .filter { (_, registration) ->
                 registration.page === state || registration.live()?.webView?.get()?.let { webViews[it] } === state
@@ -188,6 +195,14 @@ object DariHooks {
     // A replaced client can be collected, so pages are also reached through their bridges.
     private fun enginePages(): Set<WebViewState> =
         (engines.values + bridges.values.map { it.page }).filter { it.history != null }.toSet()
+
+    // Reads only the view's class, so it is safe off the main thread.
+    private fun recordHost(state: WebViewState, webView: WebView) {
+        if (state.webHost != null) return
+        val host = if (isWebContentView(webView)) WebHost.WEB_CONTENT else WebHost.WEB_VIEW
+        state.webHost = host
+        state.interceptors.values.forEach { it.onWebHostChanged(host) }
+    }
 
     // Matched by name so apps without androidx.web pull nothing in.
     private fun isWebContentView(view: WebView) =
@@ -340,11 +355,13 @@ object DariHooks {
             val tag = mapping.tag ?: (selected ?: live)?.name ?: (if (live == null) registration?.name else null) ?: state.jsName
             state.interceptors[tag] ?: interceptorFactory(tag)?.also {
                 state.pageUrl?.let(it::onPageUrlChanged)
+                state.webHost?.let(it::onWebHostChanged)
                 state.interceptors[tag] = it
             }
         }
 
-    private fun stateOf(webView: WebView): WebViewState = webViews.getOrPut(webView) { WebViewState(null) }
+    private fun stateOf(webView: WebView): WebViewState =
+        webViews.getOrPut(webView) { WebViewState(null) }.also { recordHost(it, webView) }
 
     private fun key(kind: Kind, requestId: String): String =
         if (kind == Kind.WEB_TO_APP_REQUEST || kind == Kind.WEB_TO_APP_RESPONSE) "w:$requestId" else "a:$requestId"

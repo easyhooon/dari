@@ -4,6 +4,7 @@ import com.easyhooon.dari.DeliveryStatus
 import com.easyhooon.dari.MessageDirection
 import com.easyhooon.dari.MessageEntry
 import com.easyhooon.dari.MessageStatus
+import com.easyhooon.dari.WebHost
 import com.easyhooon.dari.runtime.DariRuntime
 
 /**
@@ -30,6 +31,13 @@ class DefaultDariInterceptor(
 
     override fun onPageUrlChanged(url: String?) {
         pageUrl = MessageEntry.sanitizePageUrl(url)
+    }
+
+    @Volatile
+    private var webHost: WebHost? = null
+
+    override fun onWebHostChanged(webHost: WebHost) {
+        this.webHost = webHost
     }
 
     override fun onDeliveryChanged(requestId: String, direction: MessageDirection, delivery: DeliveryStatus) {
@@ -62,6 +70,7 @@ class DefaultDariInterceptor(
             status = if (resolvedAsSuccess) MessageStatus.SUCCESS else MessageStatus.IN_PROGRESS,
             displayName = displayName.normalized(),
             pageUrl = pageUrl,
+            webHost = webHost,
         )
         DariRuntime.repository.addEntry(entry)
     }
@@ -112,6 +121,7 @@ class DefaultDariInterceptor(
             status = if (resolvedAsSuccess) MessageStatus.SUCCESS else MessageStatus.IN_PROGRESS,
             displayName = displayName.normalized(),
             pageUrl = pageUrl,
+            webHost = webHost,
         )
         DariRuntime.repository.addEntry(entry)
     }
@@ -163,6 +173,7 @@ class DefaultDariInterceptor(
             status = if (resolvedAsSuccess) MessageStatus.SUCCESS else MessageStatus.IN_PROGRESS,
             displayName = displayName.normalized(),
             pageUrl = pageUrl,
+            webHost = webHost,
         )
         DariRuntime.repository.addEntry(entry)
     }
@@ -224,6 +235,7 @@ class DefaultDariInterceptor(
             status = if (resolvedAsSuccess) MessageStatus.SUCCESS else MessageStatus.IN_PROGRESS,
             displayName = displayName.normalized(),
             pageUrl = pageUrl,
+            webHost = webHost,
         )
         DariRuntime.repository.addEntry(entry)
     }

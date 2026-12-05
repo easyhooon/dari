@@ -100,6 +100,7 @@ object MessageExport {
             s.delivery?.let { appendLine("Delivery: $it") }
             appendLine("Tag: ${s.tag ?: "-"}")
             s.pageUrl?.let { appendLine("Page: $it") }
+            s.webHost?.let { appendLine("Host: $it") }
             appendLine("Request ID: ${s.requestId ?: "-"}")
             appendLine()
             appendLine("Request time: ${dateFormat.format(Date(s.requestTimestamp))}")
@@ -155,6 +156,7 @@ object MessageExport {
                 "tag" to JsonPrimitive(s.tag),
                 "page_url" to JsonPrimitive(s.pageUrl),
                 "delivery" to JsonPrimitive(s.delivery),
+                "web_host" to JsonPrimitive(s.webHost),
                 "request_data" to JsonPrimitive(detail.requestData),
                 "response_data" to JsonPrimitive(detail.responseData),
                 "request_data_truncated" to JsonPrimitive(detail.requestDataTruncated),

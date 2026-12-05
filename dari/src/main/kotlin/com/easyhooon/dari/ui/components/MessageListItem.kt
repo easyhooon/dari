@@ -25,6 +25,7 @@ import com.easyhooon.dari.MessageDirection
 import com.easyhooon.dari.MessageEntry
 import com.easyhooon.dari.MessageStatus
 import com.easyhooon.dari.handlerLabel
+import com.easyhooon.dari.inspector.protocol.webHostLabel
 import com.easyhooon.dari.ui.theme.Blue500
 import com.easyhooon.dari.ui.theme.BlueGrey400
 import com.easyhooon.dari.ui.theme.Green500
@@ -86,6 +87,19 @@ internal fun MessageListItem(
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
                             .background(BlueGrey400)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+                webHostLabel(entry.webHost?.name)?.let { host ->
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = host,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }

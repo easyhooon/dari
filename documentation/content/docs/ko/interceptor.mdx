@@ -153,6 +153,8 @@ override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boole
 
 Gradle 플러그인은 re-attach 후에도 유지되는 엔진의 `WebViewClient`를 기준으로 페이지를 구분합니다. 새 `WebContentView`는 URL을 보고하거나 JavaScript 인터페이스가 등록될 때 페이지의 인터셉터와 URL을 이어받습니다. 앱이 attach할 때마다 client를 새로 설정하면, 붙은 뷰 중 그 페이지를 보여주는 뷰가 없고 새 뷰의 history가 페이지의 history를 이어갈 때만 새 뷰가 페이지를 이어받습니다. `WebContent`마다 별도의 `WebViewClient` 인스턴스를 쓰세요. 싱글턴처럼 하나를 공유하는 엔진들은 한 페이지로 기록됩니다. 새 뷰가 보고하기 전까지의 호출은 이전 뷰로 기록됩니다. 이전 뷰가 이미 GC됐다면 bridge가 등록된 페이지로 기록됩니다. 둘 다 알 수 없을 때만 마지막으로 본 WebView를 쓰고, 그런 WebView도 없을 때만 페이지 URL 없이 기록됩니다.
 
+`WebContent` 페이지에서 온 메시지는 앱 내 인스펙터와 데스크톱 앱에 **WebContent** 칩으로 표시되고, 내보내기에는 `"web_host": "WEB_CONTENT"`가 들어갑니다. Gradle 플러그인을 쓰면 자동으로 기록되며, 직접 만든 인터셉터에서는 `onWebHostChanged(WebHost.WEB_CONTENT)`를 호출하면 됩니다. 일반 WebView 메시지에는 칩이 붙지 않습니다.
+
 붙은 뷰가 없을 때 만든 응답도 `SUCCESS`로 기록됩니다. `evaluateJavascript`를 호출할 뷰가 없어 앱이 응답을 버리더라도 마찬가지입니다. Dari는 전달 여부가 아니라 호출을 기록합니다.
 
 ## Fire-and-Forget (단방향 호출)

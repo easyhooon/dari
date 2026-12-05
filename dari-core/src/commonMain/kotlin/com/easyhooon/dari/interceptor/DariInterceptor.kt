@@ -2,6 +2,7 @@ package com.easyhooon.dari.interceptor
 
 import com.easyhooon.dari.DeliveryStatus
 import com.easyhooon.dari.MessageDirection
+import com.easyhooon.dari.WebHost
 
 /**
  * Interface for intercepting WebView bridge communication.
@@ -61,4 +62,10 @@ interface DariInterceptor {
      * App -> Web request. [direction] says which. The Gradle plugin and the iOS SDK call this for you.
      */
     fun onDeliveryChanged(requestId: String, direction: MessageDirection, delivery: DeliveryStatus) = Unit
+
+    /**
+     * Called when the kind of view hosting the page is known. Requests captured afterwards record it.
+     * The Gradle plugin calls this for you.
+     */
+    fun onWebHostChanged(webHost: WebHost) = Unit
 }
