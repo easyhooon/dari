@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.easyhooon.dari.desktop.app.ui.theme.Dari
 import com.easyhooon.dari.desktop.app.ui.theme.DariMetrics
 import com.easyhooon.dari.inspector.protocol.WireMessageSummary
+import com.easyhooon.dari.inspector.protocol.webHostLabel
 
 // Fits "■ pending" (about 58 dp) inside the 12 dp cell padding on each side.
 private val StatusWidth = 84.dp
@@ -207,6 +208,7 @@ private fun MessageRow(
                     modifier = Modifier.weight(1f, fill = false),
                 )
             }
+            webHostLabel(message.webHost)?.let { Badge(it) }
         }
         if (tagColumn) Box(cell(TagWidth)) { message.tag?.let { Badge(it) } }
         NumericCell(formatTime(message.requestTimestamp), TimeWidth, TextAlign.Start)

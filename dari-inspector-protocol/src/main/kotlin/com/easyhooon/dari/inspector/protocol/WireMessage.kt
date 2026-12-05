@@ -22,6 +22,8 @@ data class WireMessageSummary(
     val pageUrl: String? = null,
     /** `PENDING`, `DELIVERED` or `FAILED`: whether the message reached the page. Null when not tracked. */
     val delivery: String? = null,
+    /** `WEB_VIEW` or `WEB_CONTENT`: the kind of view hosting the page. Null from older apps or when unknown. */
+    val webHost: String? = null,
 ) {
     /** `scheme://host[:port]` of [pageUrl]. Mirrors `MessageEntry.pageOrigin`, which this module can't see. */
     val pageOrigin: String?

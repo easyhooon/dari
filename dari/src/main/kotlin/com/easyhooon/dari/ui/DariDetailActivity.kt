@@ -61,6 +61,7 @@ import com.easyhooon.dari.handlerLabel
 import com.easyhooon.dari.inspector.protocol.deliveryLabel
 import com.easyhooon.dari.inspector.protocol.deliveryLabelRefreshIn
 import com.easyhooon.dari.inspector.protocol.deliverySentAt
+import com.easyhooon.dari.inspector.protocol.webHostLabel
 import com.easyhooon.dari.masking.maskedIf
 import com.easyhooon.dari.ui.components.CodeViewer
 import com.easyhooon.dari.ui.components.JsonViewer
@@ -318,6 +319,7 @@ private fun OverviewTab(entry: MessageEntry) {
         deliveryLabel(entry.delivery?.name, sentAt, now)?.let { OverviewRow("Delivery", it) }
         OverviewRow("Tag", entry.tag ?: "-")
         entry.pageUrl?.let { OverviewRow("Page", it) }
+        webHostLabel(entry.webHost?.name)?.let { OverviewRow("Host", it) }
         OverviewRow("Request ID", entry.requestId ?: "-")
 
         Spacer(modifier = Modifier.height(8.dp))

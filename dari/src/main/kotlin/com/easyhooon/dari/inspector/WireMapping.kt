@@ -20,6 +20,7 @@ internal fun MessageEntry.toWireSummary(wireId: Long): WireMessageSummary = Wire
     responseSizeBytes = responseSizeBytes,
     pageUrl = pageUrl,
     delivery = delivery?.name,
+    webHost = webHost?.name,
 )
 
 internal fun MessageEntry.toWireDetail(wireId: Long): WireMessageDetail = WireMessageDetail(

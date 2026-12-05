@@ -6,6 +6,7 @@ import com.easyhooon.dari.MessageDirection
 import com.easyhooon.dari.MessageStatus
 import com.easyhooon.dari.PayloadContentType
 import com.easyhooon.dari.PayloadDecodeStatus
+import com.easyhooon.dari.WebHost
 
 internal class Converters {
     @TypeConverter
@@ -38,4 +39,10 @@ internal class Converters {
     // A value written by a newer version reads as not tracked instead of failing the whole row.
     @TypeConverter
     fun toDeliveryStatus(value: String): DeliveryStatus? = DeliveryStatus.entries.firstOrNull { it.name == value }
+
+    @TypeConverter
+    fun fromWebHost(webHost: WebHost): String = webHost.name
+
+    @TypeConverter
+    fun toWebHost(value: String): WebHost? = WebHost.entries.firstOrNull { it.name == value }
 }

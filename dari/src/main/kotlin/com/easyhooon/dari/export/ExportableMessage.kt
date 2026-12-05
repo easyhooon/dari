@@ -34,6 +34,7 @@ internal data class ExportableMessage(
     @SerialName("response_raw_preview_truncated") val responseRawPreviewTruncated: Boolean? = null,
     val status: String,
     val delivery: String? = null,
+    @SerialName("web_host") val webHost: String? = null,
     @SerialName("request_timestamp") val requestTimestamp: Long,
     @SerialName("response_timestamp") val responseTimestamp: Long? = null,
     @SerialName("duration_ms") val durationMs: Long? = null,
@@ -72,6 +73,7 @@ internal fun MessageEntry.toExportable(): ExportableMessage = ExportableMessage(
         MessageStatus.ERROR -> "ERROR"
     },
     delivery = delivery?.name,
+    webHost = webHost?.name,
     requestTimestamp = requestTimestamp,
     responseTimestamp = responseTimestamp,
     durationMs = durationMs,

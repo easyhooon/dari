@@ -59,6 +59,7 @@ import com.easyhooon.dari.inspector.protocol.WirePayloadMetadata
 import com.easyhooon.dari.inspector.protocol.deliveryLabel
 import com.easyhooon.dari.inspector.protocol.deliveryLabelRefreshIn
 import com.easyhooon.dari.inspector.protocol.deliverySentAt
+import com.easyhooon.dari.inspector.protocol.webHostLabel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -277,6 +278,7 @@ private fun summaryLine(detail: WireMessageDetail, now: Long): String {
         s.handlerName.takeIf { s.displayName != null },
         s.tag,
         s.pageUrl,
+        webHostLabel(s.webHost),
         deliveryLabel(s.delivery, deliverySentAt(s.direction, s.requestTimestamp, s.responseTimestamp), now),
         s.requestId,
         formatTime(s.requestTimestamp),

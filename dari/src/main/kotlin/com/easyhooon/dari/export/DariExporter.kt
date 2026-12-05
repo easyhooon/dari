@@ -223,6 +223,7 @@ internal object DariExporter {
             entry.delivery?.let { appendLine("Delivery: $it") }
             appendLine("Tag: ${entry.tag ?: "-"}")
             entry.pageUrl?.let { appendLine("Page: $it") }
+            entry.webHost?.let { appendLine("Host: $it") }
             appendLine("Request ID: ${entry.requestId ?: "-"}")
             appendLine()
             appendLine("Request time: ${dateFormat.format(Date(entry.requestTimestamp))}")
