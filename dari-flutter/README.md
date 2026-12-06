@@ -22,6 +22,10 @@ dependencies:
 Nothing else. `dari` starts itself through App Startup, so there is no `Dari.init` call. `minSdk` must be
 26 or higher.
 
+With `flutter_inappwebview`, declare `android.permission.INTERNET` in `android/app/src/main/AndroidManifest.xml`,
+even for pages loaded from assets. Flutter adds it only to debug and profile builds, so without it the
+release WebView stays blank.
+
 ### iOS
 
 Dari ships only through Swift Package Manager, so enable Flutter's Swift Package Manager support
