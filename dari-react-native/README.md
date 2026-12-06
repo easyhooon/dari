@@ -8,8 +8,9 @@ app exactly like a native Android or iOS bridge.
 - iOS: forwards to the `Dari` Swift package, started only in `DEBUG` builds.
 - Outside `__DEV__` every capture is a no-op in JS and never crosses the bridge.
 
-Requires React Native 0.79 or later (New Architecture, a TurboModule) and Dari native SDK 3.9.0 or later,
-which the package pulls in itself.
+Requires React Native 0.80 or later, on the New Architecture or the old one, and Dari native SDK 3.9.0 or
+later, which the package pulls in itself. Expo apps need a development build; Expo Go can't load the native
+module.
 
 ## Install
 
@@ -22,7 +23,8 @@ npm install @easyhooon/react-native-dari
 ### Android
 
 Nothing else. `dari` starts itself through App Startup, so there is no `Dari.init` call. `minSdk` must be
-26 or higher. To use a newer native SDK, set `dariVersion` in the root project's `ext`.
+26 or higher and `compileSdk` 36 or higher. To use a newer native SDK, set `dariVersion` in the root project's
+`ext`.
 
 ### iOS
 
@@ -32,6 +34,15 @@ cd ios && pod install
 
 The pod pulls the `Dari` Swift package through `spm_dependency`, so there is no separate SPM step. The app
 needs iOS 16 or later. To use a newer native SDK, run `pod install` with `DARI_IOS_VERSION` set.
+
+### Expo
+
+Use a development build (`npx expo run:android`, `npx expo run:ios` or EAS). Expo's default iOS target is
+lower than 16, so raise it with `expo-build-properties`:
+
+```json
+["expo-build-properties", { "ios": { "deploymentTarget": "16.0" } }]
+```
 
 ## Record a bridge
 
