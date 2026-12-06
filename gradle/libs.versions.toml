@@ -1,7 +1,7 @@
 [versions]
-dari = "3.8.0"
+dari = "3.9.0"
 # Desktop app; matches dari except after a desktop-only release (see /release).
-dariDesktop = "3.8.0"
+dariDesktop = "3.9.0"
 # AGP API the Gradle plugin compiles against: its minimum supported AGP.
 agp = "9.0.0"
 # AGP this build runs on; androidx.web (sample) needs 9.1+.
