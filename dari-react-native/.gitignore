@@ -1,0 +1,7 @@
+node_modules/
+lib/
+android/build/
+android/.gradle/
+android/.cxx/
+ios/build/
+*.tgz
