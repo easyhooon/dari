@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: -apple-system, sans-serif; padding: 16px; }
+    button { display: block; width: 100%; margin: 8px 0; padding: 12px; font-size: 16px; }
+    pre { background: #f2f2f2; padding: 8px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h3>Web page</h3>
+  <button onclick="call('getUser', {id: 1})">getUser (sync)</button>
+  <button onclick="call('fetchCart', {userId: 1})">fetchCart (async)</button>
+  <button onclick="call('fail', {})">fail (throws)</button>
+  <button onclick="call('log', 'clicked', 'button')">log (two arguments)</button>
+  <pre id="out"></pre>
+  <script>
+    const out = document.getElementById('out');
+    async function call(name, ...args) {
+      try {
+        const result = await window.flutter_inappwebview.callHandler(name, ...args);
+        out.textContent = name + ' → ' + JSON.stringify(result);
+      } catch (e) {
+        out.textContent = name + ' failed: ' + e;
+      }
+    }
+    window.onToken = (token) => { out.textContent = 'token: ' + token; return {received: true}; };
+    window.cartTotal = async (currency) => ({total: 42, currency});
+  </script>
+</body>
+</html>

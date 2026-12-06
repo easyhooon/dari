@@ -1,0 +1,43 @@
+[
+  {
+    "type": "webToAppRequest",
+    "tag": "checkout",
+    "handlerName": "getUser",
+    "displayName": "Get user",
+    "requestId": "r1",
+    "data": "{\"id\":1}",
+    "fireAndForget": false
+  },
+  {
+    "type": "webToAppResponse",
+    "tag": "checkout",
+    "handlerName": "getUser",
+    "requestId": "r1",
+    "data": "{\"name\":\"a\"}",
+    "isSuccess": true
+  },
+  {
+    "type": "appToWebRequest",
+    "tag": "checkout",
+    "handlerName": "setToken",
+    "requestId": "r2",
+    "data": "abc"
+  },
+  {
+    "type": "appToWebResponse",
+    "tag": "checkout",
+    "requestId": "r2",
+    "data": "TypeError",
+    "isSuccess": false
+  },
+  {
+    "type": "pageUrlChanged",
+    "tag": "checkout",
+    "url": "https://example.com/cart"
+  },
+  {
+    "type": "webToAppRequest",
+    "tag": "checkout",
+    "handlerName": "log"
+  }
+]
