@@ -1,0 +1,108 @@
+---
+title: React Native
+description: Record react-native-webview bridge messages on Android and iOS
+---
+
+`@easyhooon/react-native-dari` forwards bridge messages from JavaScript to the native Dari SDKs through a TurboModule. On Android it calls `dari` (or `dari-noop` in release builds). On iOS it calls the [Dari Swift package](./ios). Both record the messages and serve them to the [desktop app](./desktop).
+
+<Callout>
+The package needs the New Architecture (React Native 0.79 or newer), Android `minSdk` 26 and iOS 16. Outside `__DEV__` every call is a no-op.
+</Callout>
+
+## Install
+
+```bash
+npm install --save-dev @easyhooon/react-native-dari
+```
+
+**Android:** autolinking adds `dari` to debug builds and `dari-noop` to release builds. `dari` starts itself through App Startup, so there's nothing to call. To use a newer native release, set `dariVersion` in the root `android/build.gradle`:
+
+```groovy
+buildscript {
+    ext {
+        dariVersion = "{{DARI_VERSION}}"
+    }
+}
+```
+
+**iOS:** the podspec adds the **Dari** Swift package through React Native's `spm_dependency`. Raise the Podfile's platform to iOS 16, then run `pod install`:
+
+```ruby
+platform :ios, '16.0'
+```
+
+The module calls `Dari.shared.start()` in debug builds. To pin a newer Swift package, run `DARI_IOS_VERSION={{DARI_VERSION}} pod install`.
+
+## Connect your bridge
+
+When you capture messages yourself, create one interceptor per WebView:
+
+```ts
+import { createInterceptor } from '@easyhooon/react-native-dari';
+
+const dari = createInterceptor('MyBridge');
+
+dari.onWebToAppRequest({ handlerName: 'getUser', requestId: '1', requestData: { id: 42 } });
+dari.onWebToAppResponse({ handlerName: 'getUser', requestId: '1', responseData: user, isSuccess: true });
+dari.onAppToWebRequest({ handlerName: 'getTheme', requestId: '2', data: null });
+dari.onAppToWebResponse({ requestId: '2', isSuccess: true, responseData: theme });
+dari.onPageUrlChanged('https://example.com');
+```
+
+Strings are sent as they are and other values as JSON. `displayName` and `fireAndForget` work as on Android ([Interceptor](./interceptor)).
+
+## react-native-webview
+
+`postMessage` and `injectJavaScript` carry plain strings in both directions, so Dari can't pair requests and responses by itself. Tell it how to read your message format with `parseMessage`:
+
+```tsx
+import { useDariWebView, type ParseMessage } from '@easyhooon/react-native-dari/webview';
+
+// Messages look like {"id": "1", "method": "getUser", "params": {...}}.
+const parseMessage: ParseMessage = data => {
+  const message = JSON.parse(data);
+  if (message.method) {
+    return { handlerName: message.method, requestId: message.id, payload: message.params };
+  }
+  return { handlerName: 'response', requestId: message.id, payload: message.result ?? message.error, isSuccess: !message.error };
+};
+
+function Screen() {
+  const webView = useRef<ComponentRef<typeof WebView>>(null);
+  const dari = useDariWebView({ tag: 'MyBridge', parseMessage });
+
+  const onMessage = (event: WebViewMessageEvent) => {
+    const { id, method } = JSON.parse(event.nativeEvent.data);
+    if (method === 'getUser') {
+      dari.injectResponse(webView, `window.onNativeResponse(${JSON.stringify({ id, result: user })})`, {
+        requestId: id,
+        responseData: user,
+      });
+    }
+  };
+
+  return (
+    <WebView
+      ref={webView}
+      source={{ uri: 'https://example.com' }}
+      onMessage={dari.wrapOnMessage(onMessage)}
+      onNavigationStateChange={dari.wrapOnNavigationStateChange()}
+    />
+  );
+}
+```
+
+- `wrapOnMessage` records each message before your handler runs. A message whose `requestId` matches a pending App → Web request is recorded as its response, anything else as a Web → App request. Set `type` in the parsed message to decide it yourself.
+- `injectRequest(webView, script, request)` records an App → Web request and runs the script. `injectResponse` records the app's answer to a Web → App request and takes the handler name from that request.
+- Return `null` from `parseMessage` to skip a message. Without `parseMessage`, every message is recorded as a standalone `postMessage` request with the raw string.
+
+## Release builds
+
+- **JavaScript:** outside `__DEV__`, `createInterceptor` returns an interceptor that does nothing.
+- **Android:** release builds link `dari-noop`.
+- **iOS:** calls are compiled out without `DEBUG`, and `Dari.shared.start()` isn't called. The Swift package is still linked, because `spm_dependency` can't add a package to one configuration only.
+
+## Limits
+
+- Protobuf payloads aren't bridged.
+- With static linking (the CocoaPods default), CocoaPods warns that a Swift package might cause linker errors. The sample builds without `USE_FRAMEWORKS`; if your app hits linker errors, try `USE_FRAMEWORKS=dynamic`.

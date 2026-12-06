@@ -1,0 +1,38 @@
+// AGP and the Kotlin plugin come from the app's root build, like other React Native libraries.
+def dariSafeExtGet(prop, fallback) {
+  rootProject.ext.has(prop) ? rootProject.ext.get(prop) : fallback
+}
+
+apply plugin: "com.android.library"
+apply plugin: "org.jetbrains.kotlin.android"
+apply plugin: "com.facebook.react"
+
+// Minimum native SDK for this package. Apps can raise it with `dariVersion` in the root project's ext.
+def dariVersion = dariSafeExtGet("dariVersion", "3.9.0")
+
+android {
+  namespace "com.easyhooon.dari.reactnative"
+  compileSdk dariSafeExtGet("compileSdkVersion", 36)
+
+  defaultConfig {
+    // dari's own minSdk.
+    minSdkVersion Math.max(dariSafeExtGet("minSdkVersion", 26), 26)
+  }
+
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+}
+
+repositories {
+  google()
+  mavenCentral()
+}
+
+dependencies {
+  implementation "com.facebook.react:react-android"
+  // Same split as a native app: the release variant links only the no-op API.
+  debugImplementation "io.github.easyhooon:dari:${dariVersion}"
+  releaseImplementation "io.github.easyhooon:dari-noop:${dariVersion}"
+}
