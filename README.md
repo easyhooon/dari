@@ -9,7 +9,7 @@
 [![Documentation](https://img.shields.io/badge/docs-easyhooon.github.io%2Fdari-blue)](https://easyhooon.github.io/dari)
 [![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/easyhooon/dari?utm_source=readme&utm_medium=badge)
 
-**Dari** (다리) means **"bridge"** in Korean. Dari is a tool for inspecting WebView bridge communication in Android and iOS apps in real time.
+**Dari** (다리) means **"bridge"** in Korean. Dari is a tool for inspecting WebView bridge communication in Android and iOS apps in real time, including apps built with Kotlin Multiplatform, Flutter and React Native.
 
 Dari captures and visualizes the **WebView JavaScript bridge messages** between your web content and native code, with each request and response paired. The **Dari Desktop App** shows them from Android and iOS apps alike, on macOS, Windows and Linux. Android and iOS apps also get an in-app inspector on the device.
 
@@ -50,6 +50,18 @@ curl -fsSL https://raw.githubusercontent.com/easyhooon/dari/main/scripts/install
 See the [Desktop App guide](https://easyhooon.github.io/dari/docs/desktop) for requirements and troubleshooting.
 
 ## Platform Support
+
+Native apps and the cross-platform frameworks that wrap a WebView all report to the same desktop app.
+
+| Platform | Package | Requires | Guide |
+| --- | --- | --- | --- |
+| Android (Kotlin, Java) | `dari` + `dari-noop` (Maven Central) | Android 8.0 (API 26) | [Setup](https://easyhooon.github.io/dari/docs/setup) |
+| iOS (Swift) | `Dari` Swift package (SPM) | iOS 16 | [iOS](https://easyhooon.github.io/dari/docs/ios) |
+| Kotlin Multiplatform | `dari-kmp` (Maven Central) | Android 8.0, iOS 16 | [Kotlin Multiplatform](https://easyhooon.github.io/dari/docs/kmp) |
+| Flutter | `dari_flutter` (pub.dev) | Flutter 3.24, Android 8.0, iOS 16 | [Flutter](https://easyhooon.github.io/dari/docs/flutter) |
+| React Native | `@easyhooon/react-native-dari` (npm) | React Native 0.80 on either architecture, Expo development builds | [React Native](https://easyhooon.github.io/dari/docs/react-native) |
+
+Feature by feature, the two native SDKs compare like this:
 
 | | Android | iOS |
 | --- | --- | --- |
@@ -208,6 +220,8 @@ Android apps also get an inspector on the device, inspired by [Chucker](https://
 - `sample/` (Android): a WebView demo with app/device info, toast, haptics, share sheet, clipboard, app settings and camera permission scenarios. It captures its bridge with the Gradle plugin.
 - `sample-ios/` (iOS): a WKWebView demo with success, error, slow, no-response, fire-and-forget and masking scenarios. It captures its bridge with `@DariBridge`. Open it in Xcode 16 or later and run the **DariSample** scheme on a Simulator.
 - `sample-kmp/` (Kotlin Multiplatform): a `commonMain` bridge that records through `dari-kmp`. `sample` runs it on Android; on iOS, run `sample-kmp/run-on-simulator.sh`.
+- `sample-flutter/` (Flutter): a `flutter_inappwebview` bridge recorded through `dari_flutter`.
+- `sample-react-native/` (React Native): a `react-native-webview` bridge recorded through `@easyhooon/react-native-dari`.
 
 <p align="center">
   <img src="screenshots/ios_sample.jpeg" width="270" alt="Dari iOS sample app" />

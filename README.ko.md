@@ -9,7 +9,7 @@
 [![Documentation](https://img.shields.io/badge/docs-easyhooon.github.io%2Fdari-blue)](https://easyhooon.github.io/dari/ko/docs)
 [![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/easyhooon/dari?utm_source=readme&utm_medium=badge)
 
-**Dari**는 한국어 **"다리(bridge)"** 에서 이름을 따왔습니다. Android·iOS 앱의 WebView 브릿지 통신을 실시간으로 검사하는 도구입니다.
+**Dari**는 한국어 **"다리(bridge)"** 에서 이름을 따왔습니다. Android·iOS 앱의 WebView 브릿지 통신을 실시간으로 검사하는 도구입니다. Kotlin Multiplatform, Flutter, React Native로 만든 앱도 지원합니다.
 
 Dari는 웹 콘텐츠와 네이티브 코드 사이의 **WebView JavaScript 브릿지 메시지**를 캡처해, 요청과 응답을 짝지어 보여 줍니다. **Dari 데스크톱 앱**은 macOS, Windows, Linux에서 Android와 iOS 앱의 메시지를 모두 보여 줍니다. Android와 iOS 앱은 기기 안의 인스펙터로도 확인할 수 있습니다.
 
@@ -50,6 +50,18 @@ curl -fsSL https://raw.githubusercontent.com/easyhooon/dari/main/scripts/install
 요구 사항과 문제 해결은 [데스크톱 앱 가이드](https://easyhooon.github.io/dari/ko/docs/desktop)를 참고하세요.
 
 ## 플랫폼 지원
+
+네이티브 앱과 WebView를 감싸는 크로스플랫폼 프레임워크 모두 같은 데스크톱 앱으로 보입니다.
+
+| 플랫폼 | 패키지 | 요구사항 | 가이드 |
+| --- | --- | --- | --- |
+| Android(Kotlin, Java) | `dari` + `dari-noop`(Maven Central) | Android 8.0(API 26) | [설정](https://easyhooon.github.io/dari/ko/docs/setup) |
+| iOS(Swift) | `Dari` Swift 패키지(SPM) | iOS 16 | [iOS](https://easyhooon.github.io/dari/ko/docs/ios) |
+| Kotlin Multiplatform | `dari-kmp`(Maven Central) | Android 8.0, iOS 16 | [Kotlin Multiplatform](https://easyhooon.github.io/dari/ko/docs/kmp) |
+| Flutter | `dari_flutter`(pub.dev) | Flutter 3.24, Android 8.0, iOS 16 | [Flutter](https://easyhooon.github.io/dari/ko/docs/flutter) |
+| React Native | `@easyhooon/react-native-dari`(npm) | React Native 0.80(두 아키텍처 모두), Expo development build | [React Native](https://easyhooon.github.io/dari/ko/docs/react-native) |
+
+두 네이티브 SDK를 기능별로 비교하면 다음과 같습니다.
 
 | | Android | iOS |
 | --- | --- | --- |
@@ -208,6 +220,8 @@ Android 앱은 [Chucker](https://github.com/ChuckerTeam/chucker)에서 영감을
 - `sample/`(Android): 앱/기기 정보, 토스트, 햅틱, 공유 시트, 클립보드, 앱 설정, 카메라 권한 시나리오를 담은 WebView 데모. Gradle 플러그인으로 브릿지를 캡처합니다.
 - `sample-ios/`(iOS): 성공, 에러, 느린 응답, 무응답, fire-and-forget, 마스킹 시나리오를 담은 WKWebView 데모. `@DariBridge`로 브릿지를 캡처합니다. Xcode 16 이상에서 열고 Simulator에서 **DariSample** 스킴을 실행하세요.
 - `sample-kmp/`(Kotlin Multiplatform): `dari-kmp`로 기록하는 `commonMain` 브릿지. Android에서는 `sample`이 실행하고, iOS에서는 `sample-kmp/run-on-simulator.sh`로 실행합니다.
+- `sample-flutter/`(Flutter): `dari_flutter`로 기록하는 `flutter_inappwebview` 브릿지.
+- `sample-react-native/`(React Native): `@easyhooon/react-native-dari`로 기록하는 `react-native-webview` 브릿지.
 
 <p align="center">
   <img src="screenshots/ios_sample.jpeg" width="270" alt="Dari iOS 샘플 앱" />
