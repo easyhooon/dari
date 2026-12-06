@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- flutter_inappwebview needs it even for local assets. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Dari Flutter"
         android:name="${applicationName}"
