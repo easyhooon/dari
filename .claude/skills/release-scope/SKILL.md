@@ -42,6 +42,7 @@ allowed-tools:
 
 - 모든 모드에서 `Dari.version`을 새 태그와 같게 올린다. 이유: Android만 바뀐 릴리스도 SPM에는 새 버전으로 보이고, 앱이 데스크톱에 보고하는 버전이 태그와 달라진다.
 - `full`이나 `desktop`에 `Note: the iOS SDK changed too`가 붙으면 iOS 변경을 릴리스 노트에 적는다.
+- `wrapper`(`dari-flutter/`, `dari-react-native/`)는 위 판정에 영향을 주지 않는다. 래퍼는 자체 semver와 접두어 태그(`dari_flutter-v*`, `react-native-dari-v*`)로 배포되므로, 출력 끝의 `## Wrapper packages`가 각자의 마지막 태그 이후 변경을 따로 알려준다. 바뀐 게 있으면 `/release flutter <version>` 또는 `/release react-native <version>`.
 - `test`(테스트만), `desktop-tooling`(패키징 스크립트·데스크톱 워크플로)은 그 자체로는 릴리스 사유가 아니다. 다음 릴리스를 만들 때 반영된다.
 - 카탈로그에서 `dari`/`dariDesktop` 줄만 바뀐 것(직전 릴리스의 버전 올림)은 변경으로 세지 않는다.
 - 출력에 `dariDesktop=<not split yet, follows dari>`가 보이고 판정이 `desktop`이면: 그 ref에는 데스크톱 버전 분리(#158)가 아직 없다. `/release desktop`은 `dariDesktop` 키가 main에 있어야 동작하므로, 분리를 먼저 머지하라고 안내하거나 정식 릴리스로 진행할지 사용자에게 묻는다. 이유: 키 없이 데스크톱 전용으로 내면 설치 파일 버전과 태그가 어긋나 릴리스 워크플로가 실패한다.
@@ -88,6 +89,7 @@ allowed-tools:
 - 다음 검토: 2027-01-19, 또는 모듈 구성(새 라이브러리 모듈, 데스크톱 경로)이 바뀔 때. 바뀌면 `scripts/release-scope.sh`의 `classify()`를 고치고 위 세 구간을 다시 돌려 판정이 그대로인지 확인한다.
 - 변경 이력
   - 2026-10-16: 처음 작성. `dari`/`dariDesktop` 분리(#158)에 맞춰 판정 기준 정리.
+  - 2026-12-06: Flutter·RN 래퍼를 `wrapper` 영역으로 분리하고 각자의 접두어 태그 기준으로 보고. 판정이 `none`이면 feat 안내를 생략. `3.8.0..3.9.0`이 `full`로 유지되는지 확인.
   - 2026-11-04: iOS SDK(`dari-ios/Sources`, 루트 `Package.swift`)를 `ios` 영역으로 분류하고 `ios` 판정 추가(전에는 no-release). `Dari.version`을 출력. 위 구간과 `2.9.0..3.0.0`, `3.0.0..origin/main`을 다시 돌려 확인.
   - 2026-10-19: `dari-gradle-plugin`의 main 코드와 빌드 파일을 `full`로 분류(전에는 no-release). 플러그인이 2.6.0부터 `dari`와 함께 Maven Central에 배포되기 때문. 위 세 구간과 `2.5.2..origin/main`을 다시 돌려 판정 유지 확인.
   - 2026-10-16: 커밋이 많은 구간(`1.0.0..HEAD`)에서 `| head`의 SIGPIPE로 exit 141 나던 문제와, 카탈로그 주석 변경을 shared build로 세던 문제 수정. 위 세 구간과 `1.0.0..HEAD`를 다시 돌려 판정 유지 확인.

@@ -17,6 +17,8 @@ classify() {
   case "$1" in
     */src/test/* | */src/*Test/* | */src/androidTest/*) echo test ;;
     dari-ios/Tests/*) echo test ;;
+    # Wrapper packages ship on their own tags; reported separately below.
+    dari-flutter/* | dari-react-native/*) echo wrapper ;;
     # SPM resolves the root manifest from git tags, so every tag is an iOS release.
     dari-ios/Sources/* | Package.swift) echo ios ;;
     dari/* | dari-core/* | dari-noop/* | dari-runtime/* | dari-kmp/*) echo library ;;
@@ -61,7 +63,7 @@ echo "Range: $base..$ref ($(git rev-list --count --no-merges "$base..$ref") comm
 echo "On $ref: dari=$dari_version dariDesktop=${desktop_version:-<not split yet, follows dari>} Dari.version=${ios_version:-<no iOS SDK>}"
 echo
 
-for area in library protocol desktop ios desktop-tooling shared-build test no-release; do
+for area in library protocol desktop ios desktop-tooling shared-build wrapper test no-release; do
   list="$(files "$area")"
   [ -n "$list" ] || continue
   count="$(printf '%s\n' "$list" | grep -c .)"
@@ -90,7 +92,7 @@ elif [ -n "$(files shared-build)" ]; then
   reason="shared build files changed; check whether they alter the published library or the desktop app"
 else
   verdict=none
-  reason="docs, sample, tests, CI or packaging tooling only; nothing users install changes"
+  reason="docs, sample, tests, CI, packaging tooling or wrapper packages only; no native SDK or desktop change"
 fi
 
 echo "VERDICT: $verdict"
@@ -106,7 +108,29 @@ if [ -n "$protocol_version_change" ]; then
   printf '%s\n' "$protocol_version_change" | sed 's/^/  /'
   echo "  Apps and the desktop app must both update; say so under Behavior changes."
 fi
+
+# Wrappers have their own semver and prefixed tags, so compare each against its own last tag.
+echo
+echo "## Wrapper packages"
+wrapper() { # name dir tag_prefix version
+  last="$(git tag --sort=-v:refname | grep -E "^$3[0-9]+\.[0-9]+\.[0-9]+$" | head -n 1 || true)"
+  if [ -z "$last" ]; then
+    echo "  $1 $4: never released (/release $1 $4)"
+    return
+  fi
+  count="$(git diff --name-only "$last" "$ref" -- "$2" | grep -c . || true)"
+  if [ "$count" -eq 0 ]; then
+    echo "  $1: no change since $last"
+  else
+    echo "  $1: $count files changed since $last; package version on $ref is $4 (/release $1 <version>)"
+  fi
+}
+flutter_version="$(git show "$ref:dari-flutter/pubspec.yaml" 2> /dev/null | sed -n 's/^version: *//p' || true)"
+rn_version="$(git show "$ref:dari-react-native/package.json" 2> /dev/null | sed -n 's/^  "version": "\(.*\)",/\1/p' || true)"
+[ -z "$flutter_version" ] || wrapper flutter dari-flutter dari_flutter-v "$flutter_version"
+[ -z "$rn_version" ] || wrapper react-native dari-react-native react-native-dari-v "$rn_version"
+
 # No grep -q for the same reason: it stops reading at the first match.
-if git log --no-merges --format='%s' "$base..$ref" | grep -iE '^feat(\(|:|!)' > /dev/null; then
+if [ "$verdict" != none ] && git log --no-merges --format='%s' "$base..$ref" | grep -iE '^feat(\(|:|!)' > /dev/null; then
   echo "Note: feat commits present; consider a minor bump instead of a patch."
 fi
