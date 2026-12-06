@@ -1,0 +1,40 @@
+name: Publish react-native-dari
+
+# npm trusted publishing: npmjs.com trusts this workflow file for @easyhooon/react-native-dari,
+# so no token is stored here. The first version has to be published by hand.
+on:
+  push:
+    tags:
+      - "react-native-dari-v[0-9]+.[0-9]+.[0-9]+*"
+
+# Actions are pinned to commit SHAs: the job holds a token that can publish to npm.
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: dari-react-native
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # Trusted publishing needs npm 11.5.1 or later.
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Check the tag matches package.json
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          [ "${GITHUB_REF_NAME}" = "react-native-dari-v${version}" ] \
+            || { echo "Tag ${GITHUB_REF_NAME} doesn't match package version ${version}"; exit 1; }
+
+      - run: npm ci
+      # prepublishOnly runs typecheck, lint, tests and the build.
+      - run: npm publish --access public

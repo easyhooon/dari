@@ -11,7 +11,7 @@ Pod::Spec.new do |s|
   s.authors      = package["author"]
   # Dari's Swift package targets iOS 16.
   s.platforms    = { :ios => "16.0" }
-  s.source       = { :git => "https://github.com/easyhooon/dari.git", :tag => "react-native-#{s.version}" }
+  s.source       = { :git => "https://github.com/easyhooon/dari.git", :tag => "react-native-dari-v#{s.version}" }
 
   s.source_files = "ios/**/*.{h,m,mm,swift}"
   s.private_header_files = "ios/**/*.h"
