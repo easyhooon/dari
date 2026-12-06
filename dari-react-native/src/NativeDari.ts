@@ -1,6 +1,7 @@
 import { TurboModuleRegistry, type TurboModule } from 'react-native';
 
 // Every method is void, so calls are fire-and-forget across the bridge.
+// `fireAndForget` is -1 (use the native config), 0 or 1: the old architecture can't pass a null boolean.
 export interface Spec extends TurboModule {
   onWebToAppRequest(
     tag: string | null,
@@ -8,7 +9,7 @@ export interface Spec extends TurboModule {
     displayName: string | null,
     requestId: string | null,
     requestData: string | null,
-    fireAndForget: boolean | null,
+    fireAndForget: number,
   ): void;
   onWebToAppResponse(
     tag: string | null,
@@ -23,7 +24,7 @@ export interface Spec extends TurboModule {
     displayName: string | null,
     requestId: string | null,
     data: string | null,
-    fireAndForget: boolean | null,
+    fireAndForget: number,
   ): void;
   onAppToWebResponse(
     tag: string | null,

@@ -3,6 +3,9 @@ def dariSafeExtGet(prop, fallback) {
   rootProject.ext.has(prop) ? rootProject.ext.get(prop) : fallback
 }
 
+// The old architecture registers the module through the bridge instead of TurboModules.
+def dariNewArchEnabled = rootProject.hasProperty("newArchEnabled") && rootProject.getProperty("newArchEnabled") == "true"
+
 apply plugin: "com.android.library"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
@@ -17,6 +20,11 @@ android {
   defaultConfig {
     // dari's own minSdk.
     minSdkVersion Math.max(dariSafeExtGet("minSdkVersion", 26), 26)
+    buildConfigField "boolean", "IS_NEW_ARCHITECTURE_ENABLED", dariNewArchEnabled.toString()
+  }
+
+  buildFeatures {
+    buildConfig true
   }
 
   compileOptions {

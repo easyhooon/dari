@@ -6,7 +6,7 @@ description: Record react-native-webview bridge messages on Android and iOS
 `@easyhooon/react-native-dari` forwards bridge messages from JavaScript to the native Dari SDKs through a TurboModule. On Android it calls `dari` (or `dari-noop` in release builds). On iOS it calls the [Dari Swift package](./ios). Both record the messages and serve them to the [desktop app](./desktop).
 
 <Callout>
-The package needs the New Architecture (React Native 0.79 or newer), Android `minSdk` 26 and iOS 16. Outside `__DEV__` every call is a no-op.
+The package needs React Native 0.80 or newer, on the New Architecture or the old one, Android `minSdk` 26 and iOS 16. It works in Expo development builds, not in Expo Go. Outside `__DEV__` every call is a no-op.
 </Callout>
 
 ## Install

@@ -6,6 +6,12 @@
 #import "DariReactNative-Swift.h"
 #endif
 
+// -1 leaves the choice to the native config; see NativeDari.ts.
+static NSNumber *RNDariTriState(double value)
+{
+  return value < 0 ? nil : @(value != 0);
+}
+
 @implementation RNDari {
   RNDariBridge *_bridge;
 }
@@ -25,26 +31,26 @@ RCT_EXPORT_MODULE(RNDari)
   return NO;
 }
 
-- (void)onWebToAppRequest:(NSString *)tag
+RCT_EXPORT_METHOD(onWebToAppRequest:(NSString *)tag
               handlerName:(NSString *)handlerName
               displayName:(NSString *)displayName
                 requestId:(NSString *)requestId
               requestData:(NSString *)requestData
-            fireAndForget:(NSNumber *)fireAndForget
+            fireAndForget:(double)fireAndForget)
 {
   [_bridge onWebToAppRequest:tag
                  handlerName:handlerName
                  displayName:displayName
                    requestId:requestId
                  requestData:requestData
-               fireAndForget:fireAndForget];
+               fireAndForget:RNDariTriState(fireAndForget)];
 }
 
-- (void)onWebToAppResponse:(NSString *)tag
+RCT_EXPORT_METHOD(onWebToAppResponse:(NSString *)tag
                handlerName:(NSString *)handlerName
                  requestId:(NSString *)requestId
               responseData:(NSString *)responseData
-                 isSuccess:(BOOL)isSuccess
+                 isSuccess:(BOOL)isSuccess)
 {
   [_bridge onWebToAppResponse:tag
                   handlerName:handlerName
@@ -53,38 +59,40 @@ RCT_EXPORT_MODULE(RNDari)
                     isSuccess:isSuccess];
 }
 
-- (void)onAppToWebRequest:(NSString *)tag
+RCT_EXPORT_METHOD(onAppToWebRequest:(NSString *)tag
               handlerName:(NSString *)handlerName
               displayName:(NSString *)displayName
                 requestId:(NSString *)requestId
                      data:(NSString *)data
-            fireAndForget:(NSNumber *)fireAndForget
+            fireAndForget:(double)fireAndForget)
 {
   [_bridge onAppToWebRequest:tag
                  handlerName:handlerName
                  displayName:displayName
                    requestId:requestId
                         data:data
-               fireAndForget:fireAndForget];
+               fireAndForget:RNDariTriState(fireAndForget)];
 }
 
-- (void)onAppToWebResponse:(NSString *)tag
+RCT_EXPORT_METHOD(onAppToWebResponse:(NSString *)tag
                  requestId:(NSString *)requestId
                  isSuccess:(BOOL)isSuccess
-              responseData:(NSString *)responseData
+              responseData:(NSString *)responseData)
 {
   [_bridge onAppToWebResponse:tag requestId:requestId isSuccess:isSuccess responseData:responseData];
 }
 
-- (void)onPageUrlChanged:(NSString *)tag url:(NSString *)url
+RCT_EXPORT_METHOD(onPageUrlChanged:(NSString *)tag url:(NSString *)url)
 {
   [_bridge onPageUrlChanged:tag url:url];
 }
 
+#ifdef RCT_NEW_ARCH_ENABLED
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
     (const facebook::react::ObjCTurboModule::InitParams &)params
 {
   return std::make_shared<facebook::react::NativeDariSpecJSI>(params);
 }
+#endif
 
 @end

@@ -39,7 +39,7 @@ describe('createInterceptorWith', () => {
       null,
       '1',
       '{"id":7}',
-      null,
+      -1,
     );
     expect(native.onWebToAppResponse).toHaveBeenCalledWith('main', 'getUser', '1', 'ok', true);
     expect(native.onAppToWebRequest).toHaveBeenCalledWith(
@@ -48,7 +48,7 @@ describe('createInterceptorWith', () => {
       'Refresh',
       '2',
       null,
-      true,
+      1,
     );
     expect(native.onAppToWebResponse).toHaveBeenCalledWith('main', '2', false, null);
     expect(native.onPageUrlChanged).toHaveBeenCalledWith('main', 'https://example.com/a');
