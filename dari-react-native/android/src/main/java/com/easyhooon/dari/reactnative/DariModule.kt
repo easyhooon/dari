@@ -24,9 +24,9 @@ class DariModule(reactContext: ReactApplicationContext) : NativeDariSpec(reactCo
         displayName: String?,
         requestId: String?,
         requestData: String?,
-        fireAndForget: Boolean?,
+        fireAndForget: Double,
     ) {
-        interceptor(tag)?.onWebToAppRequest(handlerName, displayName, requestId, requestData, fireAndForget)
+        interceptor(tag)?.onWebToAppRequest(handlerName, displayName, requestId, requestData, fireAndForget.toOptionalBoolean())
     }
 
     override fun onWebToAppResponse(
@@ -45,9 +45,9 @@ class DariModule(reactContext: ReactApplicationContext) : NativeDariSpec(reactCo
         displayName: String?,
         requestId: String?,
         data: String?,
-        fireAndForget: Boolean?,
+        fireAndForget: Double,
     ) {
-        interceptor(tag)?.onAppToWebRequest(handlerName, displayName, requestId, data, fireAndForget)
+        interceptor(tag)?.onAppToWebRequest(handlerName, displayName, requestId, data, fireAndForget.toOptionalBoolean())
     }
 
     override fun onAppToWebResponse(tag: String?, requestId: String?, isSuccess: Boolean, responseData: String?) {
@@ -57,6 +57,9 @@ class DariModule(reactContext: ReactApplicationContext) : NativeDariSpec(reactCo
     override fun onPageUrlChanged(tag: String?, url: String?) {
         interceptor(tag)?.onPageUrlChanged(url)
     }
+
+    // -1 leaves the choice to the native config; see NativeDari.ts.
+    private fun Double.toOptionalBoolean(): Boolean? = if (this < 0) null else this != 0.0
 
     companion object {
         const val NAME = NativeDariSpec.NAME

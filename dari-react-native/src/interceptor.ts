@@ -72,6 +72,8 @@ function send(native: Spec | null, call: (native: Spec) => void): void {
   }
 }
 
+const toTriState = (value: boolean | null | undefined) => (value == null ? -1 : value ? 1 : 0);
+
 export function createInterceptorWith(
   native: Spec | null,
   tag: string | null = null,
@@ -86,7 +88,7 @@ export function createInterceptorWith(
           r.displayName ?? null,
           r.requestId ?? null,
           toPayload(r.requestData),
-          r.fireAndForget ?? null,
+          toTriState(r.fireAndForget),
         ),
       ),
     onWebToAppResponse: r =>
@@ -107,7 +109,7 @@ export function createInterceptorWith(
           r.displayName ?? null,
           r.requestId ?? null,
           toPayload(r.data),
-          r.fireAndForget ?? null,
+          toTriState(r.fireAndForget),
         ),
       ),
     onAppToWebResponse: r =>

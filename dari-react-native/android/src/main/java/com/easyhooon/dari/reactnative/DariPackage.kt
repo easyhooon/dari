@@ -19,7 +19,7 @@ class DariPackage : BaseReactPackage() {
                 canOverrideExistingModule = false,
                 needsEagerInit = false,
                 isCxxModule = false,
-                isTurboModule = true,
+                isTurboModule = BuildConfig.IS_NEW_ARCHITECTURE_ENABLED,
             ),
         )
     }
