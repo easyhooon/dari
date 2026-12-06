@@ -5,7 +5,9 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  DariFlutter.configure(const DariFlutterConfig(environment: {'app': 'sample-flutter'}));
+  DariFlutter.configure(
+    const DariFlutterConfig(environment: {'app': 'sample-flutter'}),
+  );
   runApp(const MaterialApp(home: BridgePage()));
 }
 
@@ -58,32 +60,36 @@ class _BridgePageState extends State<BridgePage> {
               onLoadStop: (controller, url) => _dari?.onPageUrlChanged(url),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => _dari?.evaluateJavascript(
-                      source: 'window.onToken("abc123")',
-                      handlerName: 'onToken',
-                      displayName: 'Send token',
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => _dari?.evaluateJavascript(
+                        source: 'window.onToken("abc123")',
+                        handlerName: 'onToken',
+                        displayName: 'Send token',
+                      ),
+                      child: const Text('Send token'),
                     ),
-                    child: const Text('Send token'),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => _dari?.callAsyncJavaScript(
-                      functionBody: 'return await window.cartTotal(currency);',
-                      arguments: {'currency': 'KRW'},
-                      handlerName: 'cartTotal',
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => _dari?.callAsyncJavaScript(
+                        functionBody:
+                            'return await window.cartTotal(currency);',
+                        arguments: {'currency': 'KRW'},
+                        handlerName: 'cartTotal',
+                      ),
+                      child: const Text('Cart total'),
                     ),
-                    child: const Text('Cart total'),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
