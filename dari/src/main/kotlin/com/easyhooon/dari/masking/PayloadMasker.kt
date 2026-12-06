@@ -19,14 +19,15 @@ internal object PayloadMasker {
     // Matched against keys lowercased with separators removed, e.g. "Access-Token" -> "accesstoken".
     private val SENSITIVE_KEY_PARTS = listOf(
         "token", "password", "passwd", "secret", "authorization", "cookie", "apikey", "sessionid", "cardnumber",
+        "credential", "privatekey", "signature",
     )
-    private val SENSITIVE_KEYS = setOf("cvv", "cvc", "ssn", "otp", "pin")
+    private val SENSITIVE_KEYS = setOf("cvv", "cvc", "ssn", "otp", "pin", "auth")
     private val PAIR_NAME_FIELDS = setOf("name", "key")
     private const val PAIR_VALUE_FIELD = "value"
 
     // `key: value` / `key=value` in decoded protobuf text, query strings and other non-JSON text.
     private val KEY_VALUE = Regex(
-        """(?i)\b([\w.\-]*(?:token|password|passwd|secret|authorization|cookie|api[_\-]?key|session[_\-]?id|card[_\-]?number)[\w.\-]*)(["']?\s*[:=]\s*)("(?:[^"\\]|\\.)*"|'[^']*'|[^\s,;&}\]]+)""",
+        """(?i)\b([\w.\-]*(?:token|password|passwd|secret|authorization|cookie|api[_\-]?key|session[_\-]?id|card[_\-]?number|credential|private[_\-]?key|signature)[\w.\-]*)(["']?\s*[:=]\s*)("(?:[^"\\]|\\.)*"|'[^']*'|[^\s,;&}\]]+)""",
     )
     private val AUTH_SCHEME = Regex("""(?i)\b(Bearer|Basic)\s+[A-Za-z0-9._~+/\-]+=*""")
 
