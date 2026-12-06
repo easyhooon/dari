@@ -1,0 +1,63 @@
+group = "com.easyhooon.dari.flutter"
+version = "0.1.0"
+
+buildscript {
+    // Dari 3.9.0 is built with Kotlin 2.2, so the plugin needs a compiler that reads its metadata.
+    ext.kotlin_version = "2.2.10"
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle:8.7.3")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version")
+    }
+}
+
+rootProject.allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+apply plugin: "com.android.library"
+apply plugin: "kotlin-android"
+
+// Minimum native SDK this release supports.
+def dariVersion = "3.9.0"
+
+android {
+    namespace = "com.easyhooon.dari.flutter"
+    compileSdk = 36
+
+    defaultConfig {
+        minSdk = 26
+    }
+
+    buildTypes {
+        // Flutter's profile builds measure release performance, so they get the no-op SDK too.
+        profile {
+            initWith release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    sourceSets {
+        main.java.srcDirs += "src/main/kotlin"
+    }
+}
+
+dependencies {
+    debugImplementation("io.github.easyhooon:dari:$dariVersion")
+    releaseImplementation("io.github.easyhooon:dari-noop:$dariVersion")
+    profileImplementation("io.github.easyhooon:dari-noop:$dariVersion")
+}

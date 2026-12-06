@@ -1,0 +1,107 @@
+---
+title: Flutter
+description: Record a Flutter app's WebView bridge on Android and iOS
+---
+
+The `dari_flutter` plugin records WebView bridge traffic from Dart. Your Dart code reports each message, and the plugin forwards it to the native Dari SDK, so the [desktop app](./desktop) shows it like any native bridge.
+
+- Android: forwards to `dari` in debug builds and `dari-noop` in release and profile builds.
+- iOS: forwards to the [Dari Swift package](./ios) in debug builds, through Swift Package Manager.
+- In release builds (`kReleaseMode`) nothing crosses the platform channel.
+
+<Callout>
+`dari_flutter` has its own version line, starting at 0.1.0. It needs Dari native SDK 3.9.0 or later and pulls it in itself.
+</Callout>
+
+## Install
+
+```yaml
+dependencies:
+  dari_flutter: ^0.1.0
+```
+
+### Android
+
+Nothing else is needed. `dari` starts itself through App Startup, so the app makes no init call. `minSdk` must be 26 or higher.
+
+### iOS
+
+Dari ships only through Swift Package Manager. Turn on Flutter's Swift Package Manager support, which needs Flutter 3.24 or later:
+
+```bash
+flutter config --enable-swift-package-manager
+```
+
+The app needs iOS 16 or later. The plugin ships no CocoaPods podspec, so apps that turn Swift Package Manager off aren't supported on iOS.
+
+## Record a bridge
+
+```dart
+import 'package:dari_flutter/dari_flutter.dart';
+
+final dari = DariFlutter.interceptor(tag: 'checkout');
+
+// Web → App
+dari.onWebToAppRequest('getUser', requestId: id, requestData: payload);
+dari.onWebToAppResponse('getUser', requestId: id, responseData: result, isSuccess: true);
+
+// App → Web
+dari.onAppToWebRequest('setToken', requestId: id, data: token);
+dari.onAppToWebResponse(requestId: id, isSuccess: true, responseData: reply);
+
+dari.onPageUrlChanged(url);
+```
+
+The methods match the native [`DariInterceptor`](./interceptor), including `displayName` and `fireAndForget`. Captures made in the same microtask go over the channel together, and the bridge never waits for them.
+
+## flutter_inappwebview
+
+`package:dari_flutter/inappwebview.dart` wraps an `InAppWebViewController` from `flutter_inappwebview` 6.x, so handlers and script calls are recorded without capture code. The core package doesn't depend on `flutter_inappwebview`.
+
+```dart
+import 'package:dari_flutter/inappwebview.dart';
+
+DariInAppWebView? dari;
+
+InAppWebView(
+  onWebViewCreated: (controller) {
+    dari = DariInAppWebView(controller, tag: 'checkout');
+    dari!.addJavaScriptHandler(
+      handlerName: 'getUser',
+      displayName: 'Get user',
+      callback: (args) => {'id': 1, 'name': 'Dari'},
+    );
+  },
+  onLoadStop: (controller, url) => dari?.onPageUrlChanged(url),
+);
+
+// Later, instead of calling the controller directly:
+await dari?.evaluateJavascript(source: 'window.onToken("abc")');
+await dari?.callAsyncJavaScript(functionBody: 'return await window.cart.total();');
+```
+
+- A handler's arguments become the request. A single argument is recorded as is; several are recorded as a JSON array.
+- The handler's return value, or the value its `Future` completes with, becomes the response. A thrown error is recorded as a failure and then rethrown.
+- `evaluateJavascript` and `callAsyncJavaScript` are recorded as App → Web messages. A `callAsyncJavaScript` result with an `error` is recorded as a failure.
+
+## Configure
+
+```dart
+final ignored = await DariFlutter.configure(DariFlutterConfig(
+  maskingEnabled: true,
+  environment: {'server': 'dev'},
+));
+```
+
+`configure` returns the keys the platform couldn't apply:
+
+| Key | Android | iOS |
+| --- | --- | --- |
+| `maskingEnabled` | Applied | Ignored. The desktop app's setting decides. |
+| `environment` | Applied | Applied |
+| `maxEntries`, `retentionPeriod`, `maxContentLength`, `fireAndForget`, `persistsMessages` | Ignored. App Startup has already started Dari. | Applied when `configure` runs before the first capture |
+
+## Limitations
+
+- The in-app inspector isn't available from Dart yet.
+- On Android, Dari's startup options can't be changed from Dart. Set them in native code if you need them ([Configuration](./configuration)).

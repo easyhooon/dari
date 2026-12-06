@@ -1,0 +1,24 @@
+name: dari_flutter_sample
+description: Records a flutter_inappwebview bridge with dari_flutter.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dari_flutter:
+    path: ../dari-flutter
+  flutter_inappwebview: ^6.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/bridge.html

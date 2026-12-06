@@ -1,0 +1,33 @@
+name: dari_flutter
+description: Captures WebView bridge messages handled in Dart and hands them to the Dari Android and iOS SDKs, for the in-app inspector and the Dari desktop app.
+version: 0.1.0
+homepage: https://github.com/easyhooon/dari
+repository: https://github.com/easyhooon/dari/tree/main/dari-flutter
+issue_tracker: https://github.com/easyhooon/dari/issues
+topics:
+  - webview
+  - debugging
+  - inspector
+  - bridge
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.easyhooon.dari.flutter
+        pluginClass: DariFlutterPlugin
+      ios:
+        pluginClass: DariFlutterPlugin

@@ -1,0 +1,107 @@
+---
+title: Flutter
+description: Flutter 앱의 WebView 브릿지를 Android와 iOS에서 기록합니다
+---
+
+`dari_flutter` 플러그인은 Dart에서 WebView 브릿지 메시지를 기록합니다. Dart 코드가 메시지를 알리면 플러그인이 네이티브 Dari SDK로 넘기고, [데스크톱 앱](./desktop)은 이를 네이티브 브릿지와 똑같이 보여 줍니다.
+
+- Android: debug 빌드에서는 `dari`, release와 profile 빌드에서는 `dari-noop`으로 넘깁니다.
+- iOS: debug 빌드에서 Swift Package Manager로 가져온 [Dari Swift 패키지](./ios)로 넘깁니다.
+- release 빌드(`kReleaseMode`)에서는 플랫폼 채널로 아무것도 보내지 않습니다.
+
+<Callout>
+`dari_flutter`는 0.1.0부터 시작하는 자체 버전을 씁니다. Dari 네이티브 SDK 3.9.0 이상이 필요하며, 플러그인이 직접 가져옵니다.
+</Callout>
+
+## 설치
+
+```yaml
+dependencies:
+  dari_flutter: ^0.1.0
+```
+
+### Android
+
+추가 작업은 없습니다. `dari`는 App Startup으로 스스로 시작하므로 앱에서 초기화를 호출하지 않습니다. `minSdk`는 26 이상이어야 합니다.
+
+### iOS
+
+Dari는 Swift Package Manager로만 배포됩니다. Flutter의 Swift Package Manager 지원을 켜세요. Flutter 3.24 이상이 필요합니다.
+
+```bash
+flutter config --enable-swift-package-manager
+```
+
+앱은 iOS 16 이상이어야 합니다. 플러그인은 CocoaPods podspec을 제공하지 않으므로, Swift Package Manager를 끈 앱은 iOS에서 지원하지 않습니다.
+
+## 브릿지 기록
+
+```dart
+import 'package:dari_flutter/dari_flutter.dart';
+
+final dari = DariFlutter.interceptor(tag: 'checkout');
+
+// Web → App
+dari.onWebToAppRequest('getUser', requestId: id, requestData: payload);
+dari.onWebToAppResponse('getUser', requestId: id, responseData: result, isSuccess: true);
+
+// App → Web
+dari.onAppToWebRequest('setToken', requestId: id, data: token);
+dari.onAppToWebResponse(requestId: id, isSuccess: true, responseData: reply);
+
+dari.onPageUrlChanged(url);
+```
+
+메서드는 `displayName`과 `fireAndForget`까지 네이티브 [`DariInterceptor`](./interceptor)와 같습니다. 같은 마이크로태스크에서 기록한 메시지는 한 번에 채널로 보내며, 브릿지는 이를 기다리지 않습니다.
+
+## flutter_inappwebview
+
+`package:dari_flutter/inappwebview.dart`는 `flutter_inappwebview` 6.x의 `InAppWebViewController`를 감싸서, 기록 코드 없이 핸들러와 스크립트 호출을 기록합니다. 핵심 패키지는 `flutter_inappwebview`에 의존하지 않습니다.
+
+```dart
+import 'package:dari_flutter/inappwebview.dart';
+
+DariInAppWebView? dari;
+
+InAppWebView(
+  onWebViewCreated: (controller) {
+    dari = DariInAppWebView(controller, tag: 'checkout');
+    dari!.addJavaScriptHandler(
+      handlerName: 'getUser',
+      displayName: 'Get user',
+      callback: (args) => {'id': 1, 'name': 'Dari'},
+    );
+  },
+  onLoadStop: (controller, url) => dari?.onPageUrlChanged(url),
+);
+
+// 이후에는 컨트롤러 대신 이렇게 호출합니다.
+await dari?.evaluateJavascript(source: 'window.onToken("abc")');
+await dari?.callAsyncJavaScript(functionBody: 'return await window.cart.total();');
+```
+
+- 핸들러 인자가 요청이 됩니다. 인자가 하나면 그대로, 여러 개면 JSON 배열로 기록합니다.
+- 핸들러의 반환값, 또는 `Future`가 완료된 값이 응답이 됩니다. 에러가 나면 실패로 기록한 뒤 다시 던집니다.
+- `evaluateJavascript`와 `callAsyncJavaScript`는 App → Web 메시지로 기록합니다. `callAsyncJavaScript` 결과에 `error`가 있으면 실패로 기록합니다.
+
+## 설정
+
+```dart
+final ignored = await DariFlutter.configure(DariFlutterConfig(
+  maskingEnabled: true,
+  environment: {'server': 'dev'},
+));
+```
+
+`configure`는 플랫폼이 적용하지 못한 키를 돌려줍니다.
+
+| 키 | Android | iOS |
+| --- | --- | --- |
+| `maskingEnabled` | 적용 | 무시. 데스크톱 앱 설정을 따릅니다. |
+| `environment` | 적용 | 적용 |
+| `maxEntries`, `retentionPeriod`, `maxContentLength`, `fireAndForget`, `persistsMessages` | 무시. App Startup이 이미 Dari를 시작했습니다. | 첫 기록 전에 `configure`를 호출하면 적용 |
+
+## 제한 사항
+
+- 앱 내 인스펙터는 아직 Dart에서 열 수 없습니다.
+- Android에서는 Dari 시작 옵션을 Dart에서 바꿀 수 없습니다. 필요하면 네이티브 코드에서 설정하세요([설정](./configuration)).
