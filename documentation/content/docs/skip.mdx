@@ -1,0 +1,158 @@
+---
+title: Skip
+description: Record a Skip app's WebView bridge on Android and iOS
+---
+
+[Skip](https://skip.dev) builds Android apps from a SwiftUI codebase. A Skip app can use Dari without a dedicated package: on iOS it imports the [Dari Swift package](./ios), and on Android it calls the Kotlin `dari` SDK. Both report to the same [desktop app](./desktop).
+
+How you reach the Kotlin SDK depends on the Skip mode:
+
+- **Skip Lite** (`mode: 'transpiled'`) turns your Swift into Kotlin, so you call `Dari` directly under `#if SKIP`.
+- **Skip Fuse** (`mode: 'native'`) compiles Swift for Android, so you reach the Kotlin `Dari` object over JNI.
+
+<Callout>
+There's no Skip package yet; this page shows the setup by hand. It was checked with Dari 3.9.0 and SkipWeb on an iOS simulator (iOS 26) and an Android emulator (API 37), in both modes. It hasn't been tried on physical devices. Android needs `minSdk` 26 and iOS needs 16, which Skip's defaults already meet.
+</Callout>
+
+## Install
+
+Add the Swift package for iOS only. Android gets the Kotlin SDK from Gradle instead.
+
+```swift title="Package.swift"
+dependencies: [
+    .package(url: "https://github.com/easyhooon/dari.git", from: "{{DARI_VERSION}}"),
+],
+targets: [
+    .target(name: "MyApp", dependencies: [
+        .product(name: "Dari", package: "dari", condition: .when(platforms: [.iOS])),
+    ]),
+]
+```
+
+Add the Android dependencies to the module's `Skip/skip.yml`. The same block works in both modes:
+
+```yaml title="Sources/MyApp/Skip/skip.yml"
+build:
+  contents:
+    - block: 'dependencies'
+      contents:
+        - 'debugImplementation("io.github.easyhooon:dari:{{DARI_VERSION}}")'
+        - 'releaseImplementation("io.github.easyhooon:dari-noop:{{DARI_VERSION}}")'
+```
+
+`dari` starts itself through App Startup on Android. On iOS, call `Dari.shared.start()` in debug builds, as the examples below do.
+
+## Record a bridge: Skip Lite
+
+Import the Kotlin classes under `#if SKIP` and the Swift package elsewhere. The calls read the same on both sides, because Skip turns Swift argument labels into Kotlin named arguments.
+
+```swift
+#if SKIP
+import com.easyhooon.dari.Dari
+import com.easyhooon.dari.interceptor.DariInterceptor
+#elseif canImport(Dari)
+import Dari
+#endif
+
+#if SKIP
+let interceptor: DariInterceptor? = Dari.createInterceptor(tag: "checkout")
+#elseif canImport(Dari)
+let interceptor: DariInterceptor? = {
+    #if DEBUG
+    try? Dari.shared.start()
+    return Dari.shared.interceptor(tag: "checkout")
+    #else
+    return nil
+    #endif
+}()
+#endif
+
+// Web → App
+interceptor?.onWebToAppRequest(handlerName: name, requestId: id, requestData: body)
+interceptor?.onWebToAppResponse(handlerName: name, requestId: id, responseData: result, isSuccess: true)
+
+// App → Web
+interceptor?.onAppToWebRequest(handlerName: "onNative", requestId: id, data: payload)
+interceptor?.onAppToWebResponse(requestId: id, isSuccess: true, responseData: reply)
+```
+
+Swift `Int` becomes a 32-bit Kotlin `Int`. A millisecond timestamp stored in an `Int` overflows and is clamped to `2147483647`, so every request gets the same id. Use `Int64` or a string for request ids.
+
+## Record a bridge: Skip Fuse
+
+Kotlin `object`s aren't exposed to native Swift, and `Dari` has no `@JvmStatic` methods, so read its `INSTANCE` field over JNI and call it as a dynamic object:
+
+```swift
+import SkipFuse
+#if canImport(Dari)
+import Dari
+#endif
+
+#if os(Android)
+func makeDariInterceptor(tag: String) -> AnyDynamicObject? {
+    do {
+        let cls = try JClass(name: "com/easyhooon/dari/Dari")
+        guard let field = cls.getStaticFieldID(name: "INSTANCE", sig: "Lcom/easyhooon/dari/Dari;") else { return nil }
+        let dari: AnyDynamicObject = cls.getStatic(field: field, options: .kotlincompat)
+        return try dari.createInterceptor(tag: tag)
+    } catch {
+        return nil // Dari isn't on the classpath, for example after R8.
+    }
+}
+
+let interceptor = makeDariInterceptor(tag: "checkout")
+try? interceptor?.onWebToAppRequest(handlerName: name, requestId: id, requestData: body)
+#endif
+```
+
+Dynamic calls `throw`, so wrap them in `try`. The iOS side is the same as in Skip Lite.
+
+## SkipWeb
+
+[SkipWeb](https://github.com/skiptools/skip-web) delivers `window.webkit.messageHandlers.<name>.postMessage(...)` to a `WebViewScriptMessageDelegate` on both platforms, so one delegate can record every message:
+
+```swift
+#if SKIP || os(iOS)
+import SkipWeb
+
+// SKIP @bridge
+public final class DariBridge: WebViewScriptMessageDelegate {
+    // SKIP @bridge
+    public init() {}
+
+    // SKIP @bridge
+    public func webEngine(_ webEngine: WebEngine, didReceiveScriptMessage message: WebViewScriptMessage) {
+        // Record message.name and message.bodyJSON with the interceptor above.
+    }
+}
+#endif
+
+WebView(
+    configuration: WebEngineConfiguration(
+        scriptMessageHandlerNames: ["getUser"],
+        scriptMessageDelegate: bridge
+    ),
+    url: url
+)
+```
+
+- SkipWeb's `WebView` exists only on iOS and Android, so guard the file with `#if SKIP || os(iOS)` (Skip Lite) or `#if os(iOS) || os(Android)` (Skip Fuse). Otherwise the macOS build fails.
+- In Skip Fuse, the delegate class, its `init` and its method need `// SKIP @bridge`. Without them the Android app crashes with "Unable to bridge Swift instance" when the first message arrives. Skip Lite doesn't need them.
+- To record App → Web calls, call `onAppToWebRequest` before `webEngine.evaluate(js:)` and `onAppToWebResponse` with its result.
+
+## Release builds
+
+- **iOS:** the examples start Dari and create the interceptor only under `DEBUG`. The Swift package is still linked in release builds.
+- **Android, Skip Lite:** release builds link `dari-noop`. `Dari.createInterceptor` returns `null` there, so the calls do nothing.
+- **Android, Skip Fuse:** release builds link `dari-noop`, but R8 also removes `com.easyhooon.dari.Dari`, because nothing refers to it except the JNI lookup. The lookup throws `ClassNotFoundException`, which the example catches and turns into a `nil` interceptor. If you shrink a build in which Dari should keep recording, keep its classes:
+
+```text title="proguard-rules.pro"
+-keep class com.easyhooon.dari.** { *; }
+```
+
+## Limitations
+
+- There's no Skip package or wrapper. You write the setup above in your app.
+- In Skip Fuse every call goes through JNI as a dynamic call, so the compiler doesn't check method names or arguments.
+- Only bridges built on SkipWeb's script message handlers were tried. The in-app inspector and Protocol Buffers payloads weren't tried.
+- The keep rule for shrunk builds that keep recording hasn't been tested.
