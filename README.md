@@ -59,7 +59,7 @@ Native apps and the cross-platform frameworks that wrap a WebView all report to 
 | iOS (Swift) | `Dari` Swift package (SPM) | iOS 16 | [iOS](https://easyhooon.github.io/dari/docs/ios) |
 | Kotlin Multiplatform | `dari-kmp` (Maven Central) | Android 8.0, iOS 16 | [Kotlin Multiplatform](https://easyhooon.github.io/dari/docs/kmp) |
 | Flutter | `dari_flutter` (pub.dev) | Flutter 3.24, Android 8.0, iOS 16 | [Flutter](https://easyhooon.github.io/dari/docs/flutter) |
-| React Native | `@easyhooon/react-native-dari` (npm) | React Native 0.80 on either architecture, Expo development builds | [React Native](https://easyhooon.github.io/dari/docs/react-native) |
+| React Native | `@easyhooon/react-native-dari` (npm) | React Native 0.80 on either architecture. Expo apps need a development build, not Expo Go | [React Native](https://easyhooon.github.io/dari/docs/react-native) |
 | Skip (Lite, Fuse) | `dari` + `dari-noop` (Gradle via `skip.yml`), `Dari` Swift package (SPM) | Android 8.0, iOS 16 | [Skip](https://easyhooon.github.io/dari/docs/skip) |
 
 Feature by feature, the two native SDKs compare like this:

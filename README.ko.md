@@ -59,7 +59,7 @@ curl -fsSL https://raw.githubusercontent.com/easyhooon/dari/main/scripts/install
 | iOS(Swift) | `Dari` Swift 패키지(SPM) | iOS 16 | [iOS](https://easyhooon.github.io/dari/ko/docs/ios) |
 | Kotlin Multiplatform | `dari-kmp`(Maven Central) | Android 8.0, iOS 16 | [Kotlin Multiplatform](https://easyhooon.github.io/dari/ko/docs/kmp) |
 | Flutter | `dari_flutter`(pub.dev) | Flutter 3.24, Android 8.0, iOS 16 | [Flutter](https://easyhooon.github.io/dari/ko/docs/flutter) |
-| React Native | `@easyhooon/react-native-dari`(npm) | React Native 0.80(두 아키텍처 모두), Expo development build | [React Native](https://easyhooon.github.io/dari/ko/docs/react-native) |
+| React Native | `@easyhooon/react-native-dari`(npm) | React Native 0.80(두 아키텍처 모두). Expo 앱은 Expo Go가 아닌 development build 필요 | [React Native](https://easyhooon.github.io/dari/ko/docs/react-native) |
 | Skip(Lite, Fuse) | `dari` + `dari-noop`(`skip.yml`로 Gradle), `Dari` Swift 패키지(SPM) | Android 8.0, iOS 16 | [Skip](https://easyhooon.github.io/dari/ko/docs/skip) |
 
 두 네이티브 SDK를 기능별로 비교하면 다음과 같습니다.
