@@ -5,6 +5,8 @@ version: 1.0.0+1
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
+  # The iOS runner uses FlutterImplicitEngineDelegate and pubspec `config`.
+  flutter: ">=3.38.0"
 
 dependencies:
   flutter:
@@ -19,6 +21,8 @@ dev_dependencies:
   flutter_lints: ^3.0.0
 
 flutter:
+  config:
+    enable-swift-package-manager: true
   uses-material-design: true
   assets:
     - assets/bridge.html

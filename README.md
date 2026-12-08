@@ -88,6 +88,7 @@ Debugging an app that embeds a WebView usually means sprinkling logs across brid
 - Every Web ↔ App bridge call in one list, with request/response paired by `requestId`
 - Pretty-printed JSON payloads, status (`IN_PROGRESS` / `SUCCESS` / `ERROR`), and timing
 - One desktop app for Android and iOS, on macOS, Windows or Linux
+- Flutter and React Native apps too, with one line of setup for `flutter_inappwebview` and `react-native-webview`
 - On Android, a live notification and shake-to-open, so the in-app inspector is one tap away while testing
 - On iOS, an in-app inspector (`DariUI`) you open from your debug menu, for testing on a device without a Mac
 - Nothing in production: `dari-noop` on Android, `#if DEBUG` on iOS
@@ -161,6 +162,40 @@ private val interceptor = DariKmp.createInterceptor(tag = "main")
 
 The interceptor is the same `DariInterceptor` as on Android. On iOS it forwards to the Swift package found at runtime, and returns `null` when the package is missing. See the [Kotlin Multiplatform guide](https://easyhooon.github.io/dari/docs/kmp).
 
+### Flutter
+
+```yaml
+dependencies:
+  dari_flutter: ^1.0.0
+```
+
+With `flutter_inappwebview`, one line in `onWebViewCreated` records every JavaScript handler call with its return value, and every page load:
+
+```dart
+onWebViewCreated: (controller) {
+  DariInAppWebView.attach(controller, tag: 'main');
+  controller.addJavaScriptHandler(handlerName: 'getUser', callback: (args) => user);
+},
+```
+
+`webview_flutter` gets a `DariWebViewController` wrapper, and any other bridge can report messages through `DariFlutter.interceptor()`. Enable Flutter's Swift Package Manager support for iOS. See the [Flutter guide](https://easyhooon.github.io/dari/docs/flutter).
+
+### React Native
+
+```bash
+npm install @easyhooon/react-native-dari
+```
+
+One line in `metro.config.js` records every `react-native-webview` in the app, including ones inside other libraries, with no other code change:
+
+```js
+const { withDari } = require('@easyhooon/react-native-dari/metro');
+
+module.exports = withDari(getDefaultConfig(__dirname));
+```
+
+JSON-RPC 2.0 messages and Dari's own `{handler, requestId, data}` shape are paired request to response. Without Metro, import `WebView` from `@easyhooon/react-native-dari/react-native-webview` instead. Works on React Native 0.80+ and in Expo development builds. See the [React Native guide](https://easyhooon.github.io/dari/docs/react-native).
+
 ## Guides
 
 | | Android | iOS |
@@ -170,6 +205,8 @@ The interceptor is the same `DariInterceptor` as on Android. On iOS it forwards 
 | API | [Interceptor](https://easyhooon.github.io/dari/docs/interceptor), [Configuration and runtime API](https://easyhooon.github.io/dari/docs/configuration) | [iOS guide](https://easyhooon.github.io/dari/docs/ios/capture#record-bridge-calls) |
 | Kotlin Multiplatform | [Kotlin Multiplatform](https://easyhooon.github.io/dari/docs/kmp) | [Kotlin Multiplatform](https://easyhooon.github.io/dari/docs/kmp) |
 | More | [Protocol Buffers](https://easyhooon.github.io/dari/docs/protobuf), [In-app inspector](https://easyhooon.github.io/dari/docs/inspector), [Modules](https://easyhooon.github.io/dari/docs/modules) | [In-app inspector](https://easyhooon.github.io/dari/docs/ios#in-app-inspector), [Staging builds](https://easyhooon.github.io/dari/docs/ios/connection#staging-builds), [Troubleshooting](https://easyhooon.github.io/dari/docs/ios/connection#troubleshooting) |
+
+Flutter and React Native: [Flutter](https://easyhooon.github.io/dari/docs/flutter) · [React Native](https://easyhooon.github.io/dari/docs/react-native)
 
 Both platforms: [Desktop App](https://easyhooon.github.io/dari/docs/desktop) · [Masking](https://easyhooon.github.io/dari/docs/masking)
 

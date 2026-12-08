@@ -10,5 +10,5 @@ message shows up in the Dari desktop app under the `sample` tag.
 flutter run
 ```
 
-On iOS, enable Swift Package Manager first (`flutter config --enable-swift-package-manager`, Flutter
-3.24 or later). The plugin doesn't support CocoaPods.
+The sample needs Flutter 3.38 or later. Its `pubspec.yaml` turns on Swift Package Manager for iOS, since the
+Dari iOS SDK doesn't support CocoaPods.

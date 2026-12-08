@@ -6,6 +6,7 @@ import {
   type DariPayload,
   type WebToAppResponse,
 } from './interceptor';
+import { functionName, inferMessage, inferScript } from './messageShape';
 
 /** Fields pulled from one `postMessage` string in the app's own message format. */
 export interface ParsedMessage {
@@ -30,8 +31,8 @@ export interface DariWebViewOptions {
   /** Tag for the native interceptor. Ignored when [interceptor] is given. */
   tag?: string | null;
   /**
-   * Without it every message is recorded as a standalone `postMessage` request with the raw string
-   * as payload, since a one-way channel has no request ids to pair on.
+   * Without it, JSON-RPC 2.0 and Dari's `{handler, requestId, data}` messages are read and paired on
+   * their ids; any other message is recorded as a standalone `postMessage` request with the raw string.
    */
   parseMessage?: ParseMessage;
   interceptor?: DariInterceptor;
@@ -55,6 +56,8 @@ export type InjectedResponse = Omit<WebToAppResponse, 'handlerName' | 'isSuccess
 };
 
 const RAW_HANDLER = 'postMessage';
+// Bridges can share a tag, and the SDKs pair responses by tag and id, so ids get a per-bridge prefix.
+let bridges = 0;
 // Bounds the pairing maps when the web never answers.
 const MAX_PENDING = 256;
 
@@ -67,6 +70,28 @@ function remember<V>(map: Map<string, V>, key: string, value: V) {
       map.delete(oldest);
     }
   }
+}
+
+function inferred(data: string): ParsedMessage | null {
+  const message = inferMessage(data);
+  if (!message) {
+    return null;
+  }
+  return message.kind === 'response'
+    ? {
+        handlerName: RAW_HANDLER,
+        requestId: message.requestId,
+        type: 'response',
+        payload: message.data,
+        isSuccess: message.isSuccess,
+      }
+    : {
+        handlerName: message.handlerName,
+        requestId: message.requestId,
+        type: 'request',
+        payload: message.data,
+        fireAndForget: message.fireAndForget,
+      };
 }
 
 function resolve(ref: WebViewRef): InjectableWebView | null | undefined {
@@ -82,6 +107,7 @@ export class DariWebViewBridge {
   parseMessage: ParseMessage | undefined;
   private readonly appToWebPending = new Map<string, true>();
   private readonly webToAppHandlers = new Map<string, string>();
+  private readonly scope = String(++bridges);
 
   constructor(options: DariWebViewOptions = {}) {
     this.interceptor = options.interceptor ?? createInterceptor(options.tag);
@@ -90,30 +116,38 @@ export class DariWebViewBridge {
 
   /** Records one `onMessage` payload. */
   handleMessage(data: string): void {
-    if (!this.parseMessage) {
-      this.interceptor.onWebToAppRequest({ handlerName: RAW_HANDLER, requestData: data });
-      return;
-    }
     let parsed: ParsedMessage | null;
-    try {
-      parsed = this.parseMessage(data);
-    } catch (error) {
-      console.warn('[Dari] parseMessage failed', error);
-      return;
+    if (this.parseMessage) {
+      try {
+        parsed = this.parseMessage(data);
+      } catch (error) {
+        console.warn('[Dari] parseMessage failed', error);
+        return;
+      }
+    } else {
+      parsed = inferred(data);
+      if (!parsed) {
+        this.interceptor.onWebToAppRequest({ handlerName: RAW_HANDLER, requestData: data });
+        return;
+      }
     }
     if (!parsed) {
       return;
     }
     const requestId = parsed.requestId ?? null;
-    const isResponse =
-      parsed.type === 'response' ||
-      (parsed.type === undefined && requestId !== null && this.appToWebPending.has(requestId));
+    const pending = requestId !== null && this.appToWebPending.has(requestId);
+    // An inferred response nobody asked for stays visible as raw traffic.
+    if (!this.parseMessage && parsed.type === 'response' && !pending) {
+      this.interceptor.onWebToAppRequest({ handlerName: RAW_HANDLER, requestData: data });
+      return;
+    }
+    const isResponse = parsed.type === 'response' || (parsed.type === undefined && pending);
     if (isResponse) {
       if (requestId !== null) {
         this.appToWebPending.delete(requestId);
       }
       this.interceptor.onAppToWebResponse({
-        requestId,
+        requestId: this.capture(requestId),
         isSuccess: parsed.isSuccess ?? true,
         responseData: parsed.payload,
       });
@@ -125,9 +159,44 @@ export class DariWebViewBridge {
     this.interceptor.onWebToAppRequest({
       handlerName: parsed.handlerName,
       displayName: parsed.displayName,
-      requestId,
+      requestId: this.capture(requestId),
       requestData: parsed.payload,
       fireAndForget: parsed.fireAndForget,
+    });
+  }
+
+  /**
+   * Records a script the app injects on its own: an answer to a pending Web → App request, a new
+   * App → Web request, or else a standalone call named after its function. Used by the drop-in `WebView`.
+   */
+  observeScript(script: string, fallbackName = 'injectJavaScript'): void {
+    const message = inferScript(script);
+    const requestId = message?.requestId ?? null;
+    if (
+      message?.kind === 'response' &&
+      requestId !== null &&
+      this.webToAppHandlers.has(requestId)
+    ) {
+      this.injectResponse(null, '', {
+        requestId,
+        responseData: message.data,
+        isSuccess: message.isSuccess,
+      });
+      return;
+    }
+    if (message?.kind === 'request') {
+      this.injectRequest(null, '', {
+        handlerName: message.handlerName,
+        requestId,
+        data: message.data,
+        fireAndForget: message.fireAndForget,
+      });
+      return;
+    }
+    this.interceptor.onAppToWebRequest({
+      handlerName: functionName(script) ?? fallbackName,
+      data: script,
+      fireAndForget: true,
     });
   }
 
@@ -137,8 +206,10 @@ export class DariWebViewBridge {
     if (requestId !== null && request.fireAndForget !== true) {
       remember(this.appToWebPending, requestId, true);
     }
-    this.interceptor.onAppToWebRequest(request);
-    resolve(webView)?.injectJavaScript(script);
+    this.interceptor.onAppToWebRequest({ ...request, requestId: this.capture(requestId) });
+    if (script) {
+      resolve(webView)?.injectJavaScript(script);
+    }
   }
 
   /** Records the app's answer to a Web → App request, then injects [script]. */
@@ -150,11 +221,17 @@ export class DariWebViewBridge {
     }
     this.interceptor.onWebToAppResponse({
       handlerName: response.handlerName ?? known ?? RAW_HANDLER,
-      requestId,
+      requestId: this.capture(requestId),
       responseData: response.responseData,
       isSuccess: response.isSuccess ?? true,
     });
-    resolve(webView)?.injectJavaScript(script);
+    if (script) {
+      resolve(webView)?.injectJavaScript(script);
+    }
+  }
+
+  private capture(requestId: string | null): string | null {
+    return requestId === null ? null : `${this.scope}:${requestId}`;
   }
 
   /** Wraps `onMessage` so every message is recorded before [handler] runs. */

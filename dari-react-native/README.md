@@ -1,8 +1,8 @@
 # @easyhooon/react-native-dari
 
-Records WebView bridge traffic from a React Native app in [Dari](https://github.com/easyhooon/dari). JS code
-reports each message; the native module forwards it to the Dari SDK, which serves it to the Dari desktop
-app exactly like a native Android or iOS bridge.
+Records `react-native-webview` bridge traffic from a React Native app in [Dari](https://github.com/easyhooon/dari)
+with one line in `metro.config.js`. The native module forwards each message to the Dari SDK, which serves it
+to the Dari desktop app exactly like a native Android or iOS bridge.
 
 - Android: forwards to `dari` in debug builds and `dari-noop` in release builds.
 - iOS: forwards to the `Dari` Swift package, started only in `DEBUG` builds.
@@ -18,7 +18,8 @@ module.
 npm install @easyhooon/react-native-dari
 ```
 
-`react-native-webview` 13 or later is an optional peer dependency, needed only for the `/webview` adapter.
+`react-native-webview` 13 or later is an optional peer dependency, needed for `withDari` and the `/webview`
+adapter.
 
 ### Android
 
@@ -46,6 +47,55 @@ lower than 16, so raise it with `expo-build-properties`:
 
 ## Record a bridge
 
+One change in `metro.config.js`:
+
+```js
+const { getDefaultConfig } = require('@react-native/metro-config'); // or expo/metro-config
+const { withDari } = require('@easyhooon/react-native-dari/metro');
+
+module.exports = withDari(getDefaultConfig(__dirname));
+```
+
+Every `import ... from 'react-native-webview'` in the app, and in libraries such as a payment SDK, now gets
+Dari's drop-in `WebView`. It forwards every prop and ref to the real one and records:
+
+- messages from `onMessage` (Web → App),
+- scripts sent with `ref.injectJavaScript` and `ref.postMessage` (App → Web),
+- the page URL from `onNavigationStateChange`.
+
+App code doesn't change. Outside `__DEV__` the drop-in renders the real `WebView` untouched. To label one
+WebView's messages, import the drop-in (below) and set its `dariTag` prop; TypeScript doesn't see `dariTag` on
+the aliased import.
+
+### Without Metro
+
+Re.Pack and other bundlers don't read `metro.config.js`. Import the drop-in yourself:
+
+```ts
+import WebView from '@easyhooon/react-native-dari/react-native-webview';
+```
+
+Or alias `react-native-webview` to that path in the bundler (`resolve.alias` in Re.Pack), except for
+imports from inside `@easyhooon/react-native-dari`.
+
+### Message formats
+
+Both directions are one-way strings, so requests pair with responses only when the message says which is
+which. Dari reads two shapes, in a `postMessage` string or as the first `{...}` in an injected script:
+
+| Shape | Request | Response |
+|---|---|---|
+| JSON-RPC 2.0 | `{"jsonrpc":"2.0","id":1,"method":"getUser","params":{}}` | `{"jsonrpc":"2.0","id":1,"result":{}}` or `"error"` |
+| Dari | `{"handler":"getUser","requestId":"1","data":{}}` | `{"requestId":"1","isSuccess":true,"data":{}}` |
+
+A request without an id is recorded as fire-and-forget. Other messages are recorded on their own: a page
+message as a `postMessage` request, a script under the function it calls (`window.onAppMessage`). Other
+shapes are not guessed, so unrelated ids never pair. For your own format, use `parseMessage` below.
+
+## Advanced: report messages yourself
+
+Skip `withDari` and call the interceptor where your bridge receives and answers messages:
+
 ```ts
 import Dari from '@easyhooon/react-native-dari';
 
@@ -65,56 +115,25 @@ dari.onPageUrlChanged(url);
 The methods mirror the native `DariInterceptor`, including `displayName` and `fireAndForget`. Payloads that
 aren't strings are sent as JSON. Use one interceptor per WebView, since the page URL is kept per interceptor.
 
-### react-native-webview
-
-`react-native-webview` passes one-way strings in both directions, so the adapter needs your message format
-to pair requests with responses. `parseMessage` returns the fields of one `postMessage` string, or `null`
-for messages that aren't bridge traffic.
+For a custom message format on `react-native-webview`, `useDariWebView` from
+`@easyhooon/react-native-dari/webview` takes a `parseMessage` that returns the fields of one `postMessage`
+string, or `null` for messages that aren't bridge traffic:
 
 ```tsx
-import { useRef, type ComponentRef } from 'react';
-import WebView, { type WebViewMessageEvent } from 'react-native-webview';
-import { useDariWebView, type ParseMessage } from '@easyhooon/react-native-dari/webview';
+const dari = useDariWebView({ tag: 'checkout', parseMessage });
 
-// For a page that sends `{ id, method, params }` and answers with `{ id, result | error }`.
-const parseMessage: ParseMessage = data => {
-  const message = JSON.parse(data);
-  if ('result' in message || 'error' in message) {
-    return {
-      handlerName: 'response',
-      requestId: message.id,
-      type: 'response',
-      payload: message.error ?? message.result,
-      isSuccess: !('error' in message),
-    };
-  }
-  return message.method ? { handlerName: message.method, requestId: message.id, payload: message.params } : null;
-};
+<WebView
+  ref={webView}
+  onMessage={dari.wrapOnMessage(onMessage)}
+  onNavigationStateChange={dari.wrapOnNavigationStateChange()}
+/>;
 
-function Screen() {
-  const webView = useRef<ComponentRef<typeof WebView>>(null);
-  const dari = useDariWebView({ tag: 'checkout', parseMessage });
-
-  const onMessage = (event: WebViewMessageEvent) => {
-    // ...handle the request, then answer through the adapter so the response is recorded:
-    dari.injectResponse(webView, `window.onAppMessage(${json}); true;`, { requestId: id, responseData: result });
-  };
-
-  const askTheme = () =>
-    dari.injectRequest(webView, `window.onAppMessage(${json}); true;`, { handlerName: 'getTheme', requestId: id });
-
-  return (
-    <WebView
-      ref={webView}
-      onMessage={dari.wrapOnMessage(onMessage)}
-      onNavigationStateChange={dari.wrapOnNavigationStateChange()}
-    />
-  );
-}
+// Answer and ask through the adapter so both sides are recorded:
+dari.injectResponse(webView, script, { requestId: id, responseData: result });
+dari.injectRequest(webView, script, { handlerName: 'getTheme', requestId: id });
 ```
 
-Without `parseMessage`, every message is recorded as a standalone `postMessage` request with the raw string
-as its payload. The full example is in
+Don't combine it with `withDari`, or each message is recorded twice. The full one-line example is in
 [`sample-react-native`](https://github.com/easyhooon/dari/tree/main/sample-react-native).
 
 ## Limitations

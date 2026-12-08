@@ -1,6 +1,9 @@
 import type { DariInterceptor } from '../interceptor';
 import { DariWebViewBridge, type ParseMessage } from '../webview';
 
+// Bridges prefix capture ids with their own scope.
+const scoped = (id: string) => expect.stringMatching(new RegExp(`^\\d+:${id}$`));
+
 function fakeInterceptor(): jest.Mocked<DariInterceptor> {
   return {
     tag: null,
@@ -57,11 +60,11 @@ describe('DariWebViewBridge', () => {
 
     expect(handler).toHaveBeenCalledTimes(1);
     expect(interceptor.onWebToAppRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ handlerName: 'getUser', requestId: 'w1', requestData: { id: 7 } }),
+      expect.objectContaining({ handlerName: 'getUser', requestId: scoped('w1'), requestData: { id: 7 } }),
     );
     expect(interceptor.onWebToAppResponse).toHaveBeenCalledWith({
       handlerName: 'getUser',
-      requestId: 'w1',
+      requestId: scoped('w1'),
       responseData: { name: 'Kim' },
       isSuccess: true,
     });
@@ -86,11 +89,11 @@ describe('DariWebViewBridge', () => {
 
     expect(interceptor.onAppToWebRequest).toHaveBeenCalledWith({
       handlerName: 'getTheme',
-      requestId: 'a1',
+      requestId: scoped('a1'),
     });
     expect(interceptor.onAppToWebResponse).toHaveBeenCalledTimes(1);
     expect(interceptor.onAppToWebResponse).toHaveBeenCalledWith({
-      requestId: 'a1',
+      requestId: scoped('a1'),
       isSuccess: true,
       responseData: 'dark',
     });
@@ -110,7 +113,7 @@ describe('DariWebViewBridge', () => {
     });
     bridge.handleMessage('{}');
     expect(interceptor.onAppToWebResponse).toHaveBeenLastCalledWith({
-      requestId: 'y',
+      requestId: scoped('y'),
       isSuccess: false,
       responseData: undefined,
     });
@@ -152,6 +155,26 @@ describe('DariWebViewBridge', () => {
     expect(interceptor.onWebToAppResponse).toHaveBeenCalledWith(
       expect.objectContaining({ handlerName: 'postMessage', isSuccess: false }),
     );
+  });
+
+  it('records an inferred response with no pending request as raw traffic', () => {
+    const interceptor = fakeInterceptor();
+    const data = JSON.stringify({ jsonrpc: '2.0', id: 'stray', result: 'ok' });
+    new DariWebViewBridge({ interceptor }).handleMessage(data);
+    expect(interceptor.onAppToWebResponse).not.toHaveBeenCalled();
+    expect(interceptor.onWebToAppRequest).toHaveBeenCalledWith({
+      handlerName: 'postMessage',
+      requestData: data,
+    });
+  });
+
+  it('gives two bridges on one tag different capture ids for the same wire id', () => {
+    const interceptor = fakeInterceptor();
+    const data = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getUser' });
+    new DariWebViewBridge({ interceptor }).handleMessage(data);
+    new DariWebViewBridge({ interceptor }).handleMessage(data);
+    const [first, second] = interceptor.onWebToAppRequest.mock.calls.map(([r]) => r.requestId);
+    expect(first).not.toEqual(second);
   });
 
   it('tracks the page URL from navigation and load events', () => {

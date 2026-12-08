@@ -1,8 +1,8 @@
 # dari_flutter
 
-Records WebView bridge traffic from a Flutter app in [Dari](https://github.com/easyhooon/dari). Dart code
-reports each message; the plugin forwards it to the native Dari SDK, which serves it to the Dari desktop
-app exactly like a native Android or iOS bridge.
+Records WebView bridge traffic from a Flutter app in [Dari](https://github.com/easyhooon/dari). With
+`flutter_inappwebview` it takes one line; the plugin forwards each message to the native Dari SDK, which
+serves it to the Dari desktop app exactly like a native Android or iOS bridge.
 
 - Android: forwards to `dari` in debug builds and `dari-noop` in release and profile builds.
 - iOS: forwards to the `Dari` Swift package in debug builds, through Swift Package Manager.
@@ -14,7 +14,7 @@ Requires Dari native SDK 3.9.0 or later, which the plugin pulls in itself.
 
 ```yaml
 dependencies:
-  dari_flutter: ^0.1.0
+  dari_flutter: ^1.0.0
 ```
 
 ### Android
@@ -40,6 +40,66 @@ Manager off aren't supported on iOS.
 
 ## Record a bridge
 
+### flutter_inappwebview
+
+One line in `onWebViewCreated`. Every JavaScript handler, added before or after it, is recorded with its
+return value as a pair, and so is every page load. Handlers stay as they are.
+
+```dart
+import 'package:dari_flutter/inappwebview.dart';
+
+InAppWebView(
+  onWebViewCreated: (controller) {
+    DariInAppWebView.attach(controller, tag: 'checkout');
+    controller.addJavaScriptHandler(handlerName: 'getUser', callback: (args) => {'id': 1});
+  },
+);
+```
+
+`attach` hooks the controller's platform method handler, which `flutter_inappwebview` 6.x has on Android
+and iOS. `dari_flutter` doesn't depend on `flutter_inappwebview`
+itself, only on its small platform interface package.
+
+App → Web scripts don't go through that handler. To record them, call them on the object `attach` returns:
+
+```dart
+final dari = DariInAppWebView.attach(controller);
+await dari.evaluateJavascript(source: 'window.onToken("abc")');
+await dari.callAsyncJavaScript(functionBody: 'return await window.cart.total();');
+```
+
+To set a `displayName` or `fireAndForget` per handler, skip `attach` and register through
+`DariInAppWebView(controller).addJavaScriptHandler(...)` instead.
+
+### webview_flutter
+
+`package:dari_flutter/webview_flutter.dart` wraps a `WebViewController` (4.x). Register channels and run
+scripts through it:
+
+```dart
+import 'package:dari_flutter/webview_flutter.dart';
+
+final dari = DariWebViewController(controller, tag: 'checkout');
+await dari.addJavaScriptChannel('Bridge', onMessageReceived: (message) => handle(message.message));
+await dari.runJavaScript('window.onAppMessage(${jsonEncode(reply)})');
+```
+
+Channels carry one-way strings, so requests pair with responses only in a shape Dari can read, in a channel
+message or as the first `{...}` of a script:
+
+| Shape | Request | Response |
+|---|---|---|
+| JSON-RPC 2.0 | `{"jsonrpc":"2.0","id":1,"method":"getUser","params":{}}` | `{"jsonrpc":"2.0","id":1,"result":{}}` or `"error"` |
+| Dari | `{"handler":"getUser","requestId":"1","data":{}}` | `{"requestId":"1","isSuccess":true,"data":{}}` |
+
+Other messages are recorded on their own, under the channel name or the function the script calls.
+`runJavaScriptReturningResult` is always paired with its result. Call `dari.onPageUrlChanged(url)` from
+`NavigationDelegate.onPageFinished` to record the page.
+
+### Any other bridge
+
+Report each message yourself:
+
 ```dart
 import 'package:dari_flutter/dari_flutter.dart';
 
@@ -58,34 +118,6 @@ dari.onPageUrlChanged(url);
 
 The methods mirror the native `DariInterceptor`, including `displayName` and `fireAndForget`. Captures
 are batched once per microtask and never awaited, so they add no latency to the bridge.
-
-### flutter_inappwebview
-
-`package:dari_flutter/inappwebview.dart` wraps an `InAppWebViewController` (6.x) so handlers and script
-calls are recorded without hand-written capture code. The core package does not depend on
-`flutter_inappwebview`.
-
-```dart
-import 'package:dari_flutter/inappwebview.dart';
-
-DariInAppWebView? dari;
-
-InAppWebView(
-  onWebViewCreated: (controller) {
-    dari = DariInAppWebView(controller, tag: 'checkout');
-    dari!.addJavaScriptHandler(
-      handlerName: 'getUser',
-      displayName: 'Get user',
-      callback: (args) => {'id': 1, 'name': 'Dari'},
-    );
-  },
-  onLoadStop: (controller, url) => dari?.onPageUrlChanged(url),
-);
-
-// Later, instead of calling the controller directly:
-await dari?.evaluateJavascript(source: 'window.onToken("abc")');
-await dari?.callAsyncJavaScript(functionBody: 'return await window.cart.total();');
-```
 
 ## Configure
 

@@ -1,3 +1,12 @@
+## Unreleased
+
+- `withDari` (`@easyhooon/react-native-dari/metro`): one line in `metro.config.js` records every
+  `react-native-webview` in the app, including ones inside other libraries, with no other code.
+- `@easyhooon/react-native-dari/react-native-webview`: the drop-in `WebView` behind `withDari`, to import
+  directly when the app doesn't use Metro.
+- Without `parseMessage`, JSON-RPC 2.0 and Dari's `{handler, requestId, data}` messages are now paired on
+  their ids instead of recorded as raw `postMessage` requests.
+
 ## 0.1.0
 
 - First release. Forwards `react-native-webview` captures from JS to the Dari Android and iOS SDKs (3.9.0 or later).
