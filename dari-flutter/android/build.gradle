@@ -1,5 +1,5 @@
 group = "com.easyhooon.dari.flutter"
-version = "0.1.0"
+version = "1.0.0"
 
 buildscript {
     // Dari 3.9.0 is built with Kotlin 2.2, so the plugin needs a compiler that reads its metadata.
