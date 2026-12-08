@@ -47,7 +47,8 @@ void main() {
     expect(controller.scripts, hasLength(1));
     expect(events.map((e) => e['type']), ['webToAppRequest', 'webToAppResponse']);
     expect(events[0], containsPair('handlerName', 'getUser'));
-    expect(events[0], containsPair('requestId', '1'));
+    expect(events[0]['requestId'], endsWith(':1'));
+    expect(events[1]['requestId'], events[0]['requestId']);
     expect(events[1], containsPair('handlerName', 'getUser'));
     expect(events[1], containsPair('data', '{"name":"Dari"}'));
   });
@@ -58,6 +59,29 @@ void main() {
 
     expect(events.map((e) => e['type']), ['appToWebRequest', 'appToWebResponse']);
     expect(events[1], containsPair('data', 'dark'));
+  });
+
+  test('a response with no pending request is recorded as raw traffic', () {
+    controller.channels['Bridge']!(FakeMessage('{"jsonrpc":"2.0","id":"stray","result":"ok"}'));
+    expect(events.single, containsPair('type', 'webToAppRequest'));
+    expect(events.single, containsPair('handlerName', 'Bridge'));
+  });
+
+  test('two controllers on one tag record different ids for the same wire id', () async {
+    final other = FakeController();
+    final second = DariWebViewController(other, interceptor: DariInterceptor.forwarding('web', events.add));
+    await second.addJavaScriptChannel('Bridge', onMessageReceived: (_) {});
+    const request = '{"jsonrpc":"2.0","id":1,"method":"getUser"}';
+    controller.channels['Bridge']!(FakeMessage(request));
+    other.channels['Bridge']!(FakeMessage(request));
+    expect(events[0]['requestId'], isNot(events[1]['requestId']));
+  });
+
+  test('only the first object in a script is read', () async {
+    controller.channels['Bridge']!(FakeMessage('{"jsonrpc":"2.0","id":1,"method":"getUser"}'));
+    await dari.runJavaScript('window.onAppMessage({"jsonrpc":"2.0","id":1,"result":"}"}); console.log({});');
+    expect(events.map((e) => e['type']), ['webToAppRequest', 'webToAppResponse']);
+    expect(events[1], containsPair('data', '}'));
   });
 
   test('other messages are recorded on their own under the channel name', () {

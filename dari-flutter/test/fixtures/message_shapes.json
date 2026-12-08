@@ -52,6 +52,11 @@
       "script": "window.onAppMessage({\"jsonrpc\":\"2.0\",\"id\":\"app-1\",\"method\":\"getTheme\"})",
       "expect": { "kind": "request", "handlerName": "getTheme", "requestId": "app-1", "data": null, "fireAndForget": false }
     },
+    {
+      "name": "only the first object, with braces inside strings",
+      "script": "window.onAppMessage({\"jsonrpc\":\"2.0\",\"id\":7,\"result\":\"a}\\\"{\"}); console.log({});",
+      "expect": { "kind": "response", "requestId": "7", "data": "a}\"{", "isSuccess": true }
+    },
     { "name": "script without a message", "script": "document.title = 'x'; true;", "expect": null }
   ]
 }

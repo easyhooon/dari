@@ -75,8 +75,31 @@ export function inferMessage(message: string): InferredMessage | null {
 /** Reads the first `{...}` in a script such as `window.onMessage({...})` with [inferMessage]. */
 export function inferScript(script: string): InferredMessage | null {
   const start = script.indexOf('{');
-  const end = script.lastIndexOf('}');
-  return start < 0 || end <= start ? null : inferMessage(script.slice(start, end + 1));
+  const end = start < 0 ? -1 : objectEnd(script, start);
+  return end < 0 ? null : inferMessage(script.slice(start, end + 1));
+}
+
+// Index of the `}` closing the object at [start], skipping braces inside string literals.
+function objectEnd(script: string, start: number): number {
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = start; i < script.length; i++) {
+    const c = script[i];
+    if (quote !== null) {
+      if (c === '\\') {
+        i++;
+      } else if (c === quote) {
+        quote = null;
+      }
+    } else if (c === '"' || c === "'") {
+      quote = c;
+    } else if (c === '{') {
+      depth++;
+    } else if (c === '}' && --depth === 0) {
+      return i;
+    }
+  }
+  return -1;
 }
 
 /** `window.app.onPush` for `window.app.onPush({...})`, like the iOS SDK's `defaultScript`. */

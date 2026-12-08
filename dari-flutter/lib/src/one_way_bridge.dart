@@ -9,6 +9,11 @@ class OneWayBridgeRecorder {
 
   final DariInterceptor interceptor;
 
+  // Recorders can share a tag, and the SDKs pair responses by tag and id, so ids get a per-recorder prefix.
+  static var _recorders = 0;
+  final _scope = '${++_recorders}';
+  String? _capture(String? id) => id == null ? null : '$_scope:$id';
+
   // Insertion-ordered and bounded, since the other side may never answer.
   static const _maxPending = 256;
   final _webToApp = <String, String>{};
@@ -23,9 +28,13 @@ class OneWayBridgeRecorder {
     }
     final id = inferred.requestId;
     if (inferred.isResponse) {
-      _appToWeb.remove(id);
+      // A response nobody asked for stays visible as raw traffic.
+      if (_appToWeb.remove(id) == null) {
+        interceptor.onWebToAppRequest(channel, requestData: message, fireAndForget: true);
+        return;
+      }
       interceptor.onAppToWebResponse(
-        requestId: id,
+        requestId: _capture(id),
         isSuccess: inferred.isSuccess,
         responseData: _encode(inferred.data),
       );
@@ -34,7 +43,7 @@ class OneWayBridgeRecorder {
     if (id != null) _remember(_webToApp, id, inferred.handlerName!);
     interceptor.onWebToAppRequest(
       inferred.handlerName!,
-      requestId: id,
+      requestId: _capture(id),
       requestData: _encode(inferred.data),
       fireAndForget: inferred.fireAndForget,
     );
@@ -49,7 +58,7 @@ class OneWayBridgeRecorder {
     if (inferred != null && inferred.isResponse && _webToApp.containsKey(id)) {
       interceptor.onWebToAppResponse(
         _webToApp.remove(id)!,
-        requestId: id,
+        requestId: _capture(id),
         responseData: _encode(inferred.data),
         isSuccess: inferred.isSuccess,
       );
@@ -59,7 +68,7 @@ class OneWayBridgeRecorder {
       if (id != null) _remember(_appToWeb, id, true);
       interceptor.onAppToWebRequest(
         inferred.handlerName!,
-        requestId: id,
+        requestId: _capture(id),
         data: _encode(inferred.data),
         fireAndForget: inferred.fireAndForget,
       );

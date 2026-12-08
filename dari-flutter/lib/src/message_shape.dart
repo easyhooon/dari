@@ -44,9 +44,32 @@ InferredMessage? inferMessage(String message) {
 /// Reads the first `{...}` in a script such as `window.onMessage({...})` with [inferMessage].
 InferredMessage? inferScript(String script) {
   final start = script.indexOf('{');
-  final end = script.lastIndexOf('}');
-  if (start < 0 || end <= start) return null;
-  return inferMessage(script.substring(start, end + 1));
+  if (start < 0) return null;
+  final end = _objectEnd(script, start);
+  return end < 0 ? null : inferMessage(script.substring(start, end + 1));
+}
+
+// Index of the `}` closing the object at [start], skipping braces inside string literals.
+int _objectEnd(String script, int start) {
+  var depth = 0;
+  String? quote;
+  for (var i = start; i < script.length; i++) {
+    final c = script[i];
+    if (quote != null) {
+      if (c == '\\') {
+        i++;
+      } else if (c == quote) {
+        quote = null;
+      }
+    } else if (c == '"' || c == "'") {
+      quote = c;
+    } else if (c == '{') {
+      depth++;
+    } else if (c == '}' && --depth == 0) {
+      return i;
+    }
+  }
+  return -1;
 }
 
 InferredMessage? _infer(Map<String, dynamic> m) {

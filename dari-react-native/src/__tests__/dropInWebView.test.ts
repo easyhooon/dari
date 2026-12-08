@@ -2,6 +2,9 @@ import type { DariInterceptor } from '../interceptor';
 import { observeProps, observeRef, type ObservedProps } from '../dropInWebView';
 import { DariWebViewBridge } from '../webview';
 
+// Bridges prefix capture ids with their own scope.
+const scoped = (id: string) => expect.stringMatching(new RegExp(`^\\d+:${id}$`));
+
 function fakeInterceptor(): jest.Mocked<DariInterceptor> {
   return {
     tag: null,
@@ -40,12 +43,12 @@ describe('drop-in WebView', () => {
     expect(onMessage).toHaveBeenCalledTimes(1);
     expect(inner.injectJavaScript).toHaveBeenCalledTimes(1);
     expect(interceptor.onWebToAppRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ handlerName: 'getUser', requestId: '1', requestData: { id: 7 } }),
+      expect.objectContaining({ handlerName: 'getUser', requestId: scoped('1'), requestData: { id: 7 } }),
     );
     expect(interceptor.onWebToAppResponse).toHaveBeenCalledWith(
       expect.objectContaining({
         handlerName: 'getUser',
-        requestId: '1',
+        requestId: scoped('1'),
         responseData: { name: 'Dari' },
       }),
     );
@@ -59,10 +62,10 @@ describe('drop-in WebView', () => {
     props.onMessage?.(message({ jsonrpc: '2.0', id: 'app-1', result: 'dark' }) as never);
 
     expect(interceptor.onAppToWebRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ handlerName: 'getTheme', requestId: 'app-1' }),
+      expect.objectContaining({ handlerName: 'getTheme', requestId: scoped('app-1') }),
     );
     expect(interceptor.onAppToWebResponse).toHaveBeenCalledWith(
-      expect.objectContaining({ requestId: 'app-1', responseData: 'dark', isSuccess: true }),
+      expect.objectContaining({ requestId: scoped('app-1'), responseData: 'dark', isSuccess: true }),
     );
   });
 
@@ -75,7 +78,7 @@ describe('drop-in WebView', () => {
     ref.postMessage('hello');
 
     expect(interceptor.onWebToAppResponse).toHaveBeenCalledWith(
-      expect.objectContaining({ handlerName: 'getUser', requestId: '3', responseData: 'ok' }),
+      expect.objectContaining({ handlerName: 'getUser', requestId: scoped('3'), responseData: 'ok' }),
     );
     expect(interceptor.onAppToWebRequest).toHaveBeenCalledWith({
       handlerName: 'postMessage',

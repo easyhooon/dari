@@ -35,8 +35,14 @@ function PassThrough({ dariTag: _tag, ...props }: DariWebViewProps, ref: Forward
   return createElement(RealWebView, { ...props, ref });
 }
 
+// The platform builds attach this static; the shared typings leave it out.
+const { isFileUploadSupported } = RealWebView as { isFileUploadSupported?: () => Promise<boolean> };
+
 /** `react-native-webview`'s `WebView`, recording its bridge traffic in Dari. Untouched outside `__DEV__`. */
-export const WebView = forwardRef<Instance, DariWebViewProps>(isEnabled ? Observed : PassThrough);
+export const WebView = Object.assign(
+  forwardRef<Instance, DariWebViewProps>(isEnabled ? Observed : PassThrough),
+  { isFileUploadSupported },
+);
 WebView.displayName = 'WebView';
 
 export default WebView;
