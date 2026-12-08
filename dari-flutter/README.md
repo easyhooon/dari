@@ -14,7 +14,7 @@ Requires Dari native SDK 3.9.0 or later, which the plugin pulls in itself.
 
 ```yaml
 dependencies:
-  dari_flutter: ^0.2.0
+  dari_flutter: ^1.0.0
 ```
 
 ### Android

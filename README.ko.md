@@ -166,7 +166,7 @@ private val interceptor = DariKmp.createInterceptor(tag = "main")
 
 ```yaml
 dependencies:
-  dari_flutter: ^0.2.0
+  dari_flutter: ^1.0.0
 ```
 
 `flutter_inappwebview`라면 `onWebViewCreated`에 한 줄만 넣으면 모든 JavaScript 핸들러 호출과 반환값, 페이지 로드가 기록됩니다:

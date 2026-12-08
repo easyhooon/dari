@@ -166,7 +166,7 @@ The interceptor is the same `DariInterceptor` as on Android. On iOS it forwards 
 
 ```yaml
 dependencies:
-  dari_flutter: ^0.2.0
+  dari_flutter: ^1.0.0
 ```
 
 With `flutter_inappwebview`, one line in `onWebViewCreated` records every JavaScript handler call with its return value, and every page load:
