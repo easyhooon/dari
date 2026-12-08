@@ -1,4 +1,4 @@
-## Unreleased
+## 1.0.0
 
 - `DariInAppWebView.attach(controller)`: one line in `onWebViewCreated` records every JavaScript handler
   call with its return value, and every page load, with no change to the handlers. Adds a dependency on
