@@ -22,29 +22,28 @@ class _BridgePageState extends State<BridgePage> {
   DariInAppWebView? _dari;
 
   void _onCreated(InAppWebViewController controller) {
-    final dari = DariInAppWebView(controller, tag: 'sample');
-    dari.addJavaScriptHandler(
+    // The one Dari line: every JavaScript handler below and every page load is recorded.
+    _dari = DariInAppWebView.attach(controller, tag: 'sample');
+
+    controller.addJavaScriptHandler(
       handlerName: 'getUser',
-      displayName: 'Get user',
       callback: (args) => {'id': 1, 'name': 'Dari'},
     );
-    dari.addJavaScriptHandler(
+    controller.addJavaScriptHandler(
       handlerName: 'fetchCart',
       callback: (args) async {
         await Future<void>.delayed(const Duration(milliseconds: 300));
         return {'items': 3, 'total': 42};
       },
     );
-    dari.addJavaScriptHandler(
+    controller.addJavaScriptHandler(
       handlerName: 'fail',
       callback: (args) => throw StateError('Handler failed on purpose'),
     );
-    dari.addJavaScriptHandler(
+    controller.addJavaScriptHandler(
       handlerName: 'log',
-      fireAndForget: true,
       callback: (args) => null,
     );
-    _dari = dari;
   }
 
   @override
@@ -57,7 +56,6 @@ class _BridgePageState extends State<BridgePage> {
             child: InAppWebView(
               initialFile: 'assets/bridge.html',
               onWebViewCreated: _onCreated,
-              onLoadStop: (controller, url) => _dari?.onPageUrlChanged(url),
             ),
           ),
           SafeArea(

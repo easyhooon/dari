@@ -3,7 +3,7 @@ title: Flutter
 description: Record a Flutter app's WebView bridge on Android and iOS
 ---
 
-The `dari_flutter` plugin records WebView bridge traffic from Dart. Your Dart code reports each message, and the plugin forwards it to the native Dari SDK, so the [desktop app](./desktop) shows it like any native bridge.
+The `dari_flutter` plugin records WebView bridge traffic from Dart. With `flutter_inappwebview` it takes one line. The plugin forwards each message to the native Dari SDK, so the [desktop app](./desktop) shows it like any native bridge.
 
 - Android: forwards to `dari` in debug builds and `dari-noop` in release and profile builds.
 - iOS: forwards to the [Dari Swift package](./ios) in debug builds, through Swift Package Manager.
@@ -17,7 +17,7 @@ The `dari_flutter` plugin records WebView bridge traffic from Dart. Your Dart co
 
 ```yaml
 dependencies:
-  dari_flutter: ^0.1.0
+  dari_flutter: ^0.2.0
 ```
 
 ### Android
@@ -34,7 +34,61 @@ flutter config --enable-swift-package-manager
 
 The app needs iOS 16 or later. The plugin ships no CocoaPods podspec, so apps that turn Swift Package Manager off aren't supported on iOS.
 
-## Record a bridge
+## flutter_inappwebview
+
+Add one line to `onWebViewCreated`. Every JavaScript handler, added before or after it, is recorded with its return value as a pair, and so is every page load. The handlers don't change.
+
+```dart
+import 'package:dari_flutter/inappwebview.dart';
+
+InAppWebView(
+  onWebViewCreated: (controller) {
+    DariInAppWebView.attach(controller, tag: 'checkout');
+    controller.addJavaScriptHandler(handlerName: 'getUser', callback: (args) => {'id': 1});
+  },
+);
+```
+
+- A handler's arguments become the request. A single argument is recorded as is; several are recorded as a JSON array.
+- The handler's return value becomes the response. A thrown error is recorded as a failure.
+- `flutter_inappwebview`'s own internal events aren't recorded.
+
+`attach` hooks the controller's platform method handler, which `flutter_inappwebview` 6.x has on Android and iOS. `dari_flutter` doesn't depend on `flutter_inappwebview` itself, only on its small platform interface package.
+
+App → Web scripts don't pass through that handler. To record them, call them on the object `attach` returns. A `callAsyncJavaScript` result with an `error` is recorded as a failure.
+
+```dart
+final dari = DariInAppWebView.attach(controller);
+await dari.evaluateJavascript(source: 'window.onToken("abc")');
+await dari.callAsyncJavaScript(functionBody: 'return await window.cart.total();');
+```
+
+To set `displayName` or `fireAndForget` per handler, skip `attach` and register through `DariInAppWebView(controller).addJavaScriptHandler(...)`.
+
+## webview_flutter
+
+`package:dari_flutter/webview_flutter.dart` wraps a `WebViewController` from `webview_flutter` 4.x. Register channels and run scripts through it:
+
+```dart
+import 'package:dari_flutter/webview_flutter.dart';
+
+final dari = DariWebViewController(controller, tag: 'checkout');
+await dari.addJavaScriptChannel('Bridge', onMessageReceived: (message) => handle(message.message));
+await dari.runJavaScript('window.onAppMessage(${jsonEncode(reply)})');
+```
+
+Channels carry one-way strings, so a request pairs with its response only in a shape Dari can read, in a channel message or as the first `{...}` of a script:
+
+| Shape | Request | Response |
+| --- | --- | --- |
+| JSON-RPC 2.0 | `{"jsonrpc":"2.0","id":1,"method":"getUser","params":{}}` | `{"jsonrpc":"2.0","id":1,"result":{}}` or `"error"` |
+| Dari | `{"handler":"getUser","requestId":"1","data":{}}` | `{"requestId":"1","isSuccess":true,"data":{}}` |
+
+Other messages are recorded on their own, under the channel name or the function the script calls. Other shapes aren't guessed, so unrelated ids never pair. `runJavaScriptReturningResult` is always paired with its result. Call `dari.onPageUrlChanged(url)` from `NavigationDelegate.onPageFinished` to record the page.
+
+## Other bridges
+
+Report each message yourself:
 
 ```dart
 import 'package:dari_flutter/dari_flutter.dart';
@@ -53,36 +107,6 @@ dari.onPageUrlChanged(url);
 ```
 
 The methods match the native [`DariInterceptor`](./interceptor), including `displayName` and `fireAndForget`. Captures made in the same microtask go over the channel together, and the bridge never waits for them.
-
-## flutter_inappwebview
-
-`package:dari_flutter/inappwebview.dart` wraps an `InAppWebViewController` from `flutter_inappwebview` 6.x, so handlers and script calls are recorded without capture code. The core package doesn't depend on `flutter_inappwebview`.
-
-```dart
-import 'package:dari_flutter/inappwebview.dart';
-
-DariInAppWebView? dari;
-
-InAppWebView(
-  onWebViewCreated: (controller) {
-    dari = DariInAppWebView(controller, tag: 'checkout');
-    dari!.addJavaScriptHandler(
-      handlerName: 'getUser',
-      displayName: 'Get user',
-      callback: (args) => {'id': 1, 'name': 'Dari'},
-    );
-  },
-  onLoadStop: (controller, url) => dari?.onPageUrlChanged(url),
-);
-
-// Later, instead of calling the controller directly:
-await dari?.evaluateJavascript(source: 'window.onToken("abc")');
-await dari?.callAsyncJavaScript(functionBody: 'return await window.cart.total();');
-```
-
-- A handler's arguments become the request. A single argument is recorded as is; several are recorded as a JSON array.
-- The handler's return value, or the value its `Future` completes with, becomes the response. A thrown error is recorded as a failure and then rethrown.
-- `evaluateJavascript` and `callAsyncJavaScript` are recorded as App → Web messages. A `callAsyncJavaScript` result with an `error` is recorded as a failure.
 
 ## Configure
 

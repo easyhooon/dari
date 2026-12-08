@@ -33,6 +33,15 @@
       "types": "./lib/typescript/webview.d.ts",
       "default": "./lib/module/webview.js"
     },
+    "./react-native-webview": {
+      "source": "./src/react-native-webview.tsx",
+      "types": "./lib/typescript/react-native-webview.d.ts",
+      "default": "./lib/module/react-native-webview.js"
+    },
+    "./metro": {
+      "types": "./metro.d.ts",
+      "default": "./metro.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -42,6 +51,8 @@
     "ios",
     "*.podspec",
     "react-native.config.js",
+    "metro.js",
+    "metro.d.ts",
     "!**/__tests__",
     "!android/build",
     "!android/.gradle",

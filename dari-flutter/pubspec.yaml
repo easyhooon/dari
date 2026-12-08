@@ -17,6 +17,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # For DariInAppWebView.attach: the controller's method call handler is an extension declared here.
+  flutter_inappwebview_platform_interface: ">=1.0.0 <2.0.0"
 
 dev_dependencies:
   flutter_test:

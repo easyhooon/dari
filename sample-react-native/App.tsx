@@ -1,12 +1,13 @@
 import { useCallback, useRef, type ComponentRef } from 'react';
 import { Button, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+// withDari in metro.config.js resolves this to Dari's drop-in WebView; nothing else here knows about Dari.
 import WebView, { type WebViewMessageEvent } from 'react-native-webview';
-import { useDariWebView, type ParseMessage } from '@easyhooon/react-native-dari/webview';
 import { PAGE_HTML } from './page';
 
-// The page and the app speak `{ id, method, params }` requests and `{ id, result | error }` responses.
+// The page and the app speak JSON-RPC 2.0, so Dari pairs requests and responses on their ids.
 type BridgeMessage = {
+    jsonrpc?: '2.0';
     id?: string;
     method?: string;
     params?: unknown;
@@ -14,60 +15,29 @@ type BridgeMessage = {
     error?: unknown;
 };
 
-const parseMessage: ParseMessage = data => {
-    const message = JSON.parse(data) as BridgeMessage;
-    if ('result' in message || 'error' in message) {
-        return {
-            handlerName: 'response',
-            requestId: message.id,
-            type: 'response',
-            payload: message.error ?? message.result,
-            isSuccess: !('error' in message),
-        };
-    }
-    if (!message.method) {
-        return null;
-    }
-    return {
-        handlerName: message.method,
-        requestId: message.id,
-        payload: message.params,
-        fireAndForget: message.id === undefined,
-    };
-};
-
-const reply = (message: BridgeMessage) => `window.onAppMessage(${JSON.stringify(message)}); true;`;
+const send = (message: BridgeMessage) =>
+    `window.onAppMessage(${JSON.stringify({ jsonrpc: '2.0', ...message })}); true;`;
 
 let nextId = 0;
 
 function BridgeScreen() {
     // ComponentRef: react-native-webview's class typings reject a plain useRef<WebView> under React 19 types.
     const webView = useRef<ComponentRef<typeof WebView>>(null);
-    const dari = useDariWebView({ tag: 'sample', parseMessage });
 
-    const onMessage = useCallback(
-        (event: WebViewMessageEvent) => {
-            const message = JSON.parse(event.nativeEvent.data) as BridgeMessage;
-            if (!message.method || message.id === undefined) {
-                return;
-            }
-            const response: BridgeMessage =
-                message.method === 'getUser'
-                    ? { id: message.id, result: { id: 42, name: 'Dari', token: 'secret-token' } }
-                    : { id: message.id, error: `Unknown method ${message.method}` };
-            dari.injectResponse(webView, reply(response), {
-                requestId: message.id,
-                responseData: response.result ?? response.error,
-                isSuccess: response.error === undefined,
-            });
-        },
-        [dari],
-    );
+    const onMessage = useCallback((event: WebViewMessageEvent) => {
+        const message = JSON.parse(event.nativeEvent.data) as BridgeMessage;
+        if (!message.method || message.id === undefined) {
+            return;
+        }
+        const response: BridgeMessage =
+            message.method === 'getUser'
+                ? { id: message.id, result: { id: 42, name: 'Dari', token: 'secret-token' } }
+                : { id: message.id, error: { code: -32601, message: `Unknown method ${message.method}` } };
+        webView.current?.injectJavaScript(send(response));
+    }, []);
 
     const askTheme = () => {
-        const id = `app-${++nextId}`;
-        const request = { id, method: 'getTheme' };
-        dari.injectRequest(webView, reply(request), { handlerName: 'getTheme', requestId: id });
+        webView.current?.injectJavaScript(send({ id: `app-${++nextId}`, method: 'getTheme' }));
     };
 
     return (
@@ -79,8 +49,7 @@ function BridgeScreen() {
                 ref={webView}
                 originWhitelist={['*']}
                 source={{ html: PAGE_HTML, baseUrl: 'https://sample.dari.local/' }}
-                onMessage={dari.wrapOnMessage(onMessage)}
-                onNavigationStateChange={dari.wrapOnNavigationStateChange()}
+                onMessage={onMessage}
             />
         </SafeAreaView>
     );

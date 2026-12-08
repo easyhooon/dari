@@ -3,7 +3,7 @@ title: Flutter
 description: Flutter 앱의 WebView 브릿지를 Android와 iOS에서 기록합니다
 ---
 
-`dari_flutter` 플러그인은 Dart에서 WebView 브릿지 메시지를 기록합니다. Dart 코드가 메시지를 알리면 플러그인이 네이티브 Dari SDK로 넘기고, [데스크톱 앱](./desktop)은 이를 네이티브 브릿지와 똑같이 보여 줍니다.
+`dari_flutter` 플러그인은 Dart에서 WebView 브릿지 메시지를 기록합니다. `flutter_inappwebview`라면 한 줄이면 됩니다. 플러그인이 메시지를 네이티브 Dari SDK로 넘기고, [데스크톱 앱](./desktop)은 이를 네이티브 브릿지와 똑같이 보여 줍니다.
 
 - Android: debug 빌드에서는 `dari`, release와 profile 빌드에서는 `dari-noop`으로 넘깁니다.
 - iOS: debug 빌드에서 Swift Package Manager로 가져온 [Dari Swift 패키지](./ios)로 넘깁니다.
@@ -17,7 +17,7 @@ description: Flutter 앱의 WebView 브릿지를 Android와 iOS에서 기록합�
 
 ```yaml
 dependencies:
-  dari_flutter: ^0.1.0
+  dari_flutter: ^0.2.0
 ```
 
 ### Android
@@ -34,7 +34,61 @@ flutter config --enable-swift-package-manager
 
 앱은 iOS 16 이상이어야 합니다. 플러그인은 CocoaPods podspec을 제공하지 않으므로, Swift Package Manager를 끈 앱은 iOS에서 지원하지 않습니다.
 
-## 브릿지 기록
+## flutter_inappwebview
+
+`onWebViewCreated`에 한 줄을 추가합니다. 이 줄 앞뒤로 등록한 모든 JavaScript 핸들러의 호출과 반환값이 한 쌍으로 기록되고, 페이지 로드도 기록됩니다. 핸들러 코드는 바꾸지 않습니다.
+
+```dart
+import 'package:dari_flutter/inappwebview.dart';
+
+InAppWebView(
+  onWebViewCreated: (controller) {
+    DariInAppWebView.attach(controller, tag: 'checkout');
+    controller.addJavaScriptHandler(handlerName: 'getUser', callback: (args) => {'id': 1});
+  },
+);
+```
+
+- 핸들러 인자가 요청이 됩니다. 인자가 하나면 그대로, 여러 개면 JSON 배열로 기록합니다.
+- 핸들러의 반환값이 응답이 됩니다. 예외가 나면 실패로 기록합니다.
+- `flutter_inappwebview` 내부 이벤트는 기록하지 않습니다.
+
+`attach`는 `flutter_inappwebview` 6.x가 Android와 iOS에서 제공하는 컨트롤러의 플랫폼 메서드 핸들러를 감쌉니다. `dari_flutter`는 `flutter_inappwebview` 자체가 아니라 작은 플랫폼 인터페이스 패키지에만 의존합니다.
+
+App → Web 스크립트는 이 핸들러를 거치지 않습니다. 기록하려면 `attach`가 돌려준 객체로 호출합니다. `callAsyncJavaScript` 결과에 `error`가 있으면 실패로 기록합니다.
+
+```dart
+final dari = DariInAppWebView.attach(controller);
+await dari.evaluateJavascript(source: 'window.onToken("abc")');
+await dari.callAsyncJavaScript(functionBody: 'return await window.cart.total();');
+```
+
+핸들러마다 `displayName`이나 `fireAndForget`을 정하려면 `attach` 대신 `DariInAppWebView(controller).addJavaScriptHandler(...)`로 등록합니다.
+
+## webview_flutter
+
+`package:dari_flutter/webview_flutter.dart`는 `webview_flutter` 4.x의 `WebViewController`를 감쌉니다. 채널 등록과 스크립트 실행을 이 객체로 합니다.
+
+```dart
+import 'package:dari_flutter/webview_flutter.dart';
+
+final dari = DariWebViewController(controller, tag: 'checkout');
+await dari.addJavaScriptChannel('Bridge', onMessageReceived: (message) => handle(message.message));
+await dari.runJavaScript('window.onAppMessage(${jsonEncode(reply)})');
+```
+
+채널은 한 방향 문자열만 주고받으므로, 채널 메시지나 스크립트의 첫 `{...}`가 Dari가 읽을 수 있는 형식일 때만 요청과 응답을 짝짓습니다.
+
+| 형식 | 요청 | 응답 |
+| --- | --- | --- |
+| JSON-RPC 2.0 | `{"jsonrpc":"2.0","id":1,"method":"getUser","params":{}}` | `{"jsonrpc":"2.0","id":1,"result":{}}` 또는 `"error"` |
+| Dari | `{"handler":"getUser","requestId":"1","data":{}}` | `{"requestId":"1","isSuccess":true,"data":{}}` |
+
+다른 메시지는 채널 이름이나 스크립트가 호출하는 함수 이름으로 따로 기록합니다. 그 밖의 형식은 추측하지 않으므로 상관없는 id끼리 잘못 짝지어지지 않습니다. `runJavaScriptReturningResult`는 항상 결과와 짝지어집니다. 페이지를 기록하려면 `NavigationDelegate.onPageFinished`에서 `dari.onPageUrlChanged(url)`을 호출합니다.
+
+## 그 밖의 브릿지
+
+메시지마다 직접 보고합니다.
 
 ```dart
 import 'package:dari_flutter/dari_flutter.dart';
@@ -52,37 +106,7 @@ dari.onAppToWebResponse(requestId: id, isSuccess: true, responseData: reply);
 dari.onPageUrlChanged(url);
 ```
 
-메서드는 `displayName`과 `fireAndForget`까지 네이티브 [`DariInterceptor`](./interceptor)와 같습니다. 같은 마이크로태스크에서 기록한 메시지는 한 번에 채널로 보내며, 브릿지는 이를 기다리지 않습니다.
-
-## flutter_inappwebview
-
-`package:dari_flutter/inappwebview.dart`는 `flutter_inappwebview` 6.x의 `InAppWebViewController`를 감싸서, 기록 코드 없이 핸들러와 스크립트 호출을 기록합니다. 핵심 패키지는 `flutter_inappwebview`에 의존하지 않습니다.
-
-```dart
-import 'package:dari_flutter/inappwebview.dart';
-
-DariInAppWebView? dari;
-
-InAppWebView(
-  onWebViewCreated: (controller) {
-    dari = DariInAppWebView(controller, tag: 'checkout');
-    dari!.addJavaScriptHandler(
-      handlerName: 'getUser',
-      displayName: 'Get user',
-      callback: (args) => {'id': 1, 'name': 'Dari'},
-    );
-  },
-  onLoadStop: (controller, url) => dari?.onPageUrlChanged(url),
-);
-
-// 이후에는 컨트롤러 대신 이렇게 호출합니다.
-await dari?.evaluateJavascript(source: 'window.onToken("abc")');
-await dari?.callAsyncJavaScript(functionBody: 'return await window.cart.total();');
-```
-
-- 핸들러 인자가 요청이 됩니다. 인자가 하나면 그대로, 여러 개면 JSON 배열로 기록합니다.
-- 핸들러의 반환값, 또는 `Future`가 완료된 값이 응답이 됩니다. 에러가 나면 실패로 기록한 뒤 다시 던집니다.
-- `evaluateJavascript`와 `callAsyncJavaScript`는 App → Web 메시지로 기록합니다. `callAsyncJavaScript` 결과에 `error`가 있으면 실패로 기록합니다.
+메서드는 네이티브 [`DariInterceptor`](./interceptor)와 같고 `displayName`, `fireAndForget`도 받습니다. 같은 마이크로태스크에서 만든 캡처는 한 번에 채널로 보내며, 브릿지는 이를 기다리지 않습니다.
 
 ## 설정
 

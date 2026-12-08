@@ -18,7 +18,7 @@ export const PAGE_HTML = `<!doctype html>
 <script>
   let seq = 0;
   const log = (line) => { document.getElementById('log').textContent = line + '\\n' + document.getElementById('log').textContent; };
-  const post = (message) => window.ReactNativeWebView.postMessage(JSON.stringify(message));
+  const post = (message) => window.ReactNativeWebView.postMessage(JSON.stringify({ jsonrpc: '2.0', ...message }));
   function request(method, params) {
     const id = 'web-' + (++seq);
     post({ id, method, params });

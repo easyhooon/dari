@@ -1,0 +1,57 @@
+{
+  "messages": [
+    {
+      "name": "JSON-RPC request",
+      "message": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"getUser\",\"params\":{\"id\":1}}",
+      "expect": { "kind": "request", "handlerName": "getUser", "requestId": "7", "data": { "id": 1 }, "fireAndForget": false }
+    },
+    {
+      "name": "JSON-RPC notification has no id",
+      "message": "{\"jsonrpc\":\"2.0\",\"method\":\"log\",\"params\":[\"hi\"]}",
+      "expect": { "kind": "request", "handlerName": "log", "requestId": null, "data": ["hi"], "fireAndForget": true }
+    },
+    {
+      "name": "JSON-RPC result",
+      "message": "{\"jsonrpc\":\"2.0\",\"id\":\"a-1\",\"result\":{\"theme\":\"dark\"}}",
+      "expect": { "kind": "response", "requestId": "a-1", "data": { "theme": "dark" }, "isSuccess": true }
+    },
+    {
+      "name": "JSON-RPC error",
+      "message": "{\"jsonrpc\":\"2.0\",\"id\":3,\"error\":{\"code\":-32601,\"message\":\"Method not found\"}}",
+      "expect": { "kind": "response", "requestId": "3", "data": { "code": -32601, "message": "Method not found" }, "isSuccess": false }
+    },
+    {
+      "name": "Dari request",
+      "message": "{\"handler\":\"getToken\",\"requestId\":\"r1\",\"data\":{\"scope\":\"user\"}}",
+      "expect": { "kind": "request", "handlerName": "getToken", "requestId": "r1", "data": { "scope": "user" }, "fireAndForget": false }
+    },
+    {
+      "name": "Dari request without id",
+      "message": "{\"handler\":\"close\"}",
+      "expect": { "kind": "request", "handlerName": "close", "requestId": null, "data": null, "fireAndForget": true }
+    },
+    {
+      "name": "Dari response",
+      "message": "{\"requestId\":\"r1\",\"isSuccess\":false,\"data\":\"denied\"}",
+      "expect": { "kind": "response", "requestId": "r1", "data": "denied", "isSuccess": false }
+    },
+    { "name": "id and method without jsonrpc is not guessed", "message": "{\"id\":1,\"method\":\"getUser\"}", "expect": null },
+    { "name": "wrong jsonrpc version", "message": "{\"jsonrpc\":\"1.0\",\"id\":1,\"method\":\"getUser\"}", "expect": null },
+    { "name": "plain text", "message": "hello", "expect": null },
+    { "name": "JSON array", "message": "[1,2]", "expect": null },
+    { "name": "broken JSON", "message": "{\"handler\":", "expect": null }
+  ],
+  "scripts": [
+    {
+      "name": "response passed to a page function",
+      "script": "window.onAppMessage({\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"id\":1}}); true;",
+      "expect": { "kind": "response", "requestId": "7", "data": { "id": 1 }, "isSuccess": true }
+    },
+    {
+      "name": "request passed to a page function",
+      "script": "window.onAppMessage({\"jsonrpc\":\"2.0\",\"id\":\"app-1\",\"method\":\"getTheme\"})",
+      "expect": { "kind": "request", "handlerName": "getTheme", "requestId": "app-1", "data": null, "fireAndForget": false }
+    },
+    { "name": "script without a message", "script": "document.title = 'x'; true;", "expect": null }
+  ]
+}

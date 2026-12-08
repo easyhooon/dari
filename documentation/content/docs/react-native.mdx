@@ -3,7 +3,7 @@ title: React Native
 description: Record react-native-webview bridge messages on Android and iOS
 ---
 
-`@easyhooon/react-native-dari` forwards bridge messages from JavaScript to the native Dari SDKs through a TurboModule. On Android it calls `dari` (or `dari-noop` in release builds). On iOS it calls the [Dari Swift package](./ios). Both record the messages and serve them to the [desktop app](./desktop).
+`@easyhooon/react-native-dari` records `react-native-webview` bridge messages with one line in `metro.config.js` and forwards them to the native Dari SDKs through a TurboModule. On Android it calls `dari` (or `dari-noop` in release builds). On iOS it calls the [Dari Swift package](./ios). Both record the messages and serve them to the [desktop app](./desktop).
 
 <Callout>
 The package needs React Native 0.80 or newer, on the New Architecture or the old one, Android `minSdk` 26 and iOS 16. It works in Expo development builds, not in Expo Go. Outside `__DEV__` every call is a no-op.
@@ -33,7 +33,47 @@ platform :ios, '16.0'
 
 The module calls `Dari.shared.start()` in debug builds. To pin a newer Swift package, run `DARI_IOS_VERSION={{DARI_VERSION}} pod install`.
 
-## Connect your bridge
+## Record a bridge
+
+Add one line to `metro.config.js`:
+
+```js
+const { getDefaultConfig } = require('@react-native/metro-config'); // or expo/metro-config
+const { withDari } = require('@easyhooon/react-native-dari/metro');
+
+module.exports = withDari(getDefaultConfig(__dirname));
+```
+
+Every `import ... from 'react-native-webview'`, in the app and in libraries such as a payment SDK, now gets Dari's drop-in `WebView`. It forwards every prop and ref to the real one and records:
+
+- messages from `onMessage` (Web → App),
+- scripts sent with `ref.injectJavaScript` and `ref.postMessage` (App → Web),
+- the page URL from `onNavigationStateChange`.
+
+App code doesn't change. Outside `__DEV__` the drop-in renders the real `WebView` untouched. To label one WebView's messages, import the drop-in as shown below and set its `dariTag` prop. TypeScript doesn't see `dariTag` on the aliased `react-native-webview` import.
+
+### Without Metro
+
+Metro is React Native's default bundler, used by the React Native CLI and Expo. Re.Pack and other bundlers don't read `metro.config.js`, so import the drop-in yourself:
+
+```ts
+import WebView from '@easyhooon/react-native-dari/react-native-webview';
+```
+
+Or alias `react-native-webview` to that path in the bundler (`resolve.alias` in Re.Pack), except for imports from inside `@easyhooon/react-native-dari`.
+
+### Message formats
+
+Both directions carry one-way strings, so a request pairs with its response only when the message says which is which. Dari reads two shapes, in a `postMessage` string or as the first `{...}` of an injected script:
+
+| Shape | Request | Response |
+| --- | --- | --- |
+| JSON-RPC 2.0 | `{"jsonrpc":"2.0","id":1,"method":"getUser","params":{}}` | `{"jsonrpc":"2.0","id":1,"result":{}}` or `"error"` |
+| Dari | `{"handler":"getUser","requestId":"1","data":{}}` | `{"requestId":"1","isSuccess":true,"data":{}}` |
+
+A request without an id is recorded as fire-and-forget. Other messages are recorded on their own: a page message as a `postMessage` request, a script under the function it calls, such as `window.onAppMessage`. Other shapes aren't guessed, so unrelated ids never pair. For your own format, see [Your own message format](#your-own-message-format).
+
+## Report messages yourself
 
 When you capture messages yourself, create one interceptor per WebView:
 
@@ -51,7 +91,10 @@ dari.onPageUrlChanged('https://example.com');
 
 Strings are sent as they are and other values as JSON. `displayName` and `fireAndForget` work as on Android ([Interceptor](./interceptor)).
 
-## react-native-webview
+## Your own message format
+
+Skip `withDari` here, or each message is recorded twice.
+
 
 `postMessage` and `injectJavaScript` carry plain strings in both directions, so Dari can't pair requests and responses by itself. Tell it how to read your message format with `parseMessage`:
 
@@ -94,7 +137,7 @@ function Screen() {
 
 - `wrapOnMessage` records each message before your handler runs. A message whose `requestId` matches a pending App → Web request is recorded as its response, anything else as a Web → App request. Set `type` in the parsed message to decide it yourself.
 - `injectRequest(webView, script, request)` records an App → Web request and runs the script. `injectResponse` records the app's answer to a Web → App request and takes the handler name from that request.
-- Return `null` from `parseMessage` to skip a message. Without `parseMessage`, every message is recorded as a standalone `postMessage` request with the raw string.
+- Return `null` from `parseMessage` to skip a message. Without `parseMessage`, the two shapes in [Message formats](#message-formats) are read, and any other message is recorded as a standalone `postMessage` request with the raw string.
 
 ## Release builds
 

@@ -88,6 +88,7 @@ curl -fsSL https://raw.githubusercontent.com/easyhooon/dari/main/scripts/install
 - 모든 Web ↔ App 브릿지 호출을 한 목록에서 보고, 요청과 응답이 `requestId`로 짝지어 표시됩니다
 - JSON 페이로드 정렬 표시, 상태(`IN_PROGRESS` / `SUCCESS` / `ERROR`), 소요 시간을 확인할 수 있습니다
 - macOS, Windows, Linux에서 Android와 iOS를 하나의 데스크톱 앱으로 검사합니다
+- Flutter와 React Native 앱도 검사합니다. `flutter_inappwebview`와 `react-native-webview`는 설정 한 줄이면 됩니다
 - Android에서는 실시간 알림과 흔들어 열기로, 테스트 중에도 탭 한 번이면 앱 내 인스펙터를 열 수 있습니다
 - iOS에서는 디버그 메뉴에서 여는 앱 내 인스펙터(`DariUI`)로, Mac 없이 기기만으로 확인할 수 있습니다
 - 프로덕션에는 아무것도 포함되지 않습니다: Android는 `dari-noop`, iOS는 `#if DEBUG`
@@ -161,6 +162,40 @@ private val interceptor = DariKmp.createInterceptor(tag = "main")
 
 인터셉터는 Android와 같은 `DariInterceptor`입니다. iOS에서는 런타임에 찾은 Swift 패키지로 호출을 넘기고, 패키지가 없으면 `null`을 반환합니다. 자세한 내용은 [Kotlin Multiplatform 가이드](https://easyhooon.github.io/dari/ko/docs/kmp)를 보세요.
 
+### Flutter
+
+```yaml
+dependencies:
+  dari_flutter: ^0.2.0
+```
+
+`flutter_inappwebview`라면 `onWebViewCreated`에 한 줄만 넣으면 모든 JavaScript 핸들러 호출과 반환값, 페이지 로드가 기록됩니다:
+
+```dart
+onWebViewCreated: (controller) {
+  DariInAppWebView.attach(controller, tag: 'main');
+  controller.addJavaScriptHandler(handlerName: 'getUser', callback: (args) => user);
+},
+```
+
+`webview_flutter`는 `DariWebViewController` 래퍼를 쓰고, 그 밖의 브릿지는 `DariFlutter.interceptor()`로 메시지를 직접 보고합니다. iOS는 Flutter의 Swift Package Manager 지원을 켜야 합니다. 자세한 내용은 [Flutter 가이드](https://easyhooon.github.io/dari/ko/docs/flutter)를 보세요.
+
+### React Native
+
+```bash
+npm install @easyhooon/react-native-dari
+```
+
+`metro.config.js` 한 줄이면 다른 라이브러리 안의 것까지 앱의 모든 `react-native-webview`가 기록됩니다. 다른 코드는 바꾸지 않습니다:
+
+```js
+const { withDari } = require('@easyhooon/react-native-dari/metro');
+
+module.exports = withDari(getDefaultConfig(__dirname));
+```
+
+JSON-RPC 2.0 메시지와 Dari의 `{handler, requestId, data}` 형식은 요청과 응답이 짝지어집니다. Metro를 쓰지 않는다면 `@easyhooon/react-native-dari/react-native-webview`에서 `WebView`를 import하세요. React Native 0.80+와 Expo development build에서 동작합니다. 자세한 내용은 [React Native 가이드](https://easyhooon.github.io/dari/ko/docs/react-native)를 보세요.
+
 ## 가이드
 
 | | Android | iOS |
@@ -170,6 +205,8 @@ private val interceptor = DariKmp.createInterceptor(tag = "main")
 | API | [인터셉터](https://easyhooon.github.io/dari/ko/docs/interceptor), [구성과 런타임 API](https://easyhooon.github.io/dari/ko/docs/configuration) | [iOS 가이드](https://easyhooon.github.io/dari/ko/docs/ios/capture#브릿지-호출-기록) |
 | Kotlin Multiplatform | [Kotlin Multiplatform](https://easyhooon.github.io/dari/ko/docs/kmp) | [Kotlin Multiplatform](https://easyhooon.github.io/dari/ko/docs/kmp) |
 | 더 보기 | [Protocol Buffers](https://easyhooon.github.io/dari/ko/docs/protobuf), [앱 내 인스펙터](https://easyhooon.github.io/dari/ko/docs/inspector), [모듈](https://easyhooon.github.io/dari/ko/docs/modules) | [앱 내 인스펙터](https://easyhooon.github.io/dari/ko/docs/ios#앱-내-인스펙터), [Staging 빌드](https://easyhooon.github.io/dari/ko/docs/ios/connection#staging-빌드), [문제 해결](https://easyhooon.github.io/dari/ko/docs/ios/connection#문제-해결) |
+
+Flutter와 React Native: [Flutter](https://easyhooon.github.io/dari/ko/docs/flutter) · [React Native](https://easyhooon.github.io/dari/ko/docs/react-native)
 
 두 플랫폼 공통: [데스크톱 앱](https://easyhooon.github.io/dari/ko/docs/desktop) · [마스킹](https://easyhooon.github.io/dari/ko/docs/masking)
 
