@@ -88,7 +88,10 @@ A published version can't be replaced, so check the code on `origin/main` first.
 ### W2: Bump and tag
 - Bump the version and changelog in a PR (`chore/bump-flutter-<version>` or `chore/bump-react-native-<version>`), wait for CI, merge.
 - Tag and push: `git fetch origin && git tag <tag> origin/main && git push origin <tag>`. The workflow checks the tag against the package version, reruns the package checks and publishes. Watch it with `gh run watch`.
-- First release only: pub.dev and npm can't trust a workflow for a package that doesn't exist yet. The user publishes `0.1.0` by hand (`flutter pub publish` in `dari-flutter/`, `npm publish --access public` in `dari-react-native/`), then sets up trusted publishing:
+- `gh` writes to this repo need the `easyhooon` account. If `gh auth status` shows another active account, prefix each write with `GH_TOKEN=$(gh auth token --user easyhooon)` instead of switching the user's account.
+- If the publish run fails, fix it in a PR, merge, then move the tag: `git push origin :refs/tags/<tag> && git tag -f <tag> origin/main && git push origin <tag>`. Only do this when the registry doesn't have the version yet. Example: stable Flutter's `pub get` rewrites `analysis_options.yaml` to exclude build and platform folders, and `pub publish` then refuses the dirty tree; keep those excludes in the file.
+- First release only: pub.dev and npm can't trust a workflow for a package that doesn't exist yet, so the first version is published from the user's machine, then trusted publishing is set up:
+  - Login and 2FA are the user's: ask them to run `npm login` (browser sign-in). Then run `npm publish --access public` in `dari-react-native/` with `run_in_terminal`, not Bash, because it stops for a browser 2FA step the user finishes in that tab. Flutter is the same with `flutter pub publish` in `dari-flutter/`.
   - pub.dev: package Admin → Automated publishing → GitHub Actions, repository `easyhooon/dari`, tag pattern `dari_flutter-v{{version}}`, environment `pub.dev`.
   - npm: package Settings → Trusted publishing → GitHub Actions, repository `easyhooon/dari`, workflow `react-native-publish.yml`, environment `npm`.
   - Push the `0.1.0` tag anyway, so later releases have a base. Its workflow run fails at the publish step because the version exists; that's expected.
