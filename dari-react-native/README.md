@@ -67,6 +67,18 @@ App code doesn't change. Outside `__DEV__` the drop-in renders the real `WebView
 WebView's messages, import the drop-in (below) and set its `dariTag` prop; TypeScript doesn't see `dariTag` on
 the aliased import.
 
+### Rollipop
+
+[Rollipop](https://github.com/rollipop-dev/rollipop) doesn't read `metro.config.js`. Add the plugin to
+`rollipop.config.ts` instead; it applies the same alias as `withDari`:
+
+```ts
+import { defineConfig } from 'rollipop';
+import { dari } from '@easyhooon/react-native-dari/rollipop';
+
+export default defineConfig({ plugins: [dari()] });
+```
+
 ### Without Metro
 
 Re.Pack and other bundlers don't read `metro.config.js`. Import the drop-in yourself:

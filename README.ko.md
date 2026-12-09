@@ -194,7 +194,7 @@ const { withDari } = require('@easyhooon/react-native-dari/metro');
 module.exports = withDari(getDefaultConfig(__dirname));
 ```
 
-JSON-RPC 2.0 메시지와 Dari의 `{handler, requestId, data}` 형식은 요청과 응답이 짝지어집니다. Metro를 쓰지 않는다면 `@easyhooon/react-native-dari/react-native-webview`에서 `WebView`를 import하세요. React Native 0.80+와 Expo development build에서 동작합니다. 자세한 내용은 [React Native 가이드](https://easyhooon.github.io/dari/ko/docs/react-native)를 보세요.
+JSON-RPC 2.0 메시지와 Dari의 `{handler, requestId, data}` 형식은 요청과 응답이 짝지어집니다. Rollipop에서는 `@easyhooon/react-native-dari/rollipop`의 `dari()`를 플러그인에 추가하세요. 그 밖의 번들러에서는 `@easyhooon/react-native-dari/react-native-webview`에서 `WebView`를 import하세요. React Native 0.80+와 Expo development build에서 동작합니다. 자세한 내용은 [React Native 가이드](https://easyhooon.github.io/dari/ko/docs/react-native)를 보세요.
 
 ## 가이드
 
