@@ -194,7 +194,7 @@ const { withDari } = require('@easyhooon/react-native-dari/metro');
 module.exports = withDari(getDefaultConfig(__dirname));
 ```
 
-JSON-RPC 2.0 messages and Dari's own `{handler, requestId, data}` shape are paired request to response. Without Metro, import `WebView` from `@easyhooon/react-native-dari/react-native-webview` instead. Works on React Native 0.80+ and in Expo development builds. See the [React Native guide](https://easyhooon.github.io/dari/docs/react-native).
+JSON-RPC 2.0 messages and Dari's own `{handler, requestId, data}` shape are paired request to response. With Rollipop, add `dari()` from `@easyhooon/react-native-dari/rollipop` to its plugins. With other bundlers, import `WebView` from `@easyhooon/react-native-dari/react-native-webview` instead. Works on React Native 0.80+ and in Expo development builds. See the [React Native guide](https://easyhooon.github.io/dari/docs/react-native).
 
 ## Guides
 

@@ -1,3 +1,7 @@
+## Unreleased
+
+- `dari()` (`@easyhooon/react-native-dari/rollipop`): Rollipop plugin with the same alias as `withDari`.
+
 ## 0.1.0
 
 - First release. Forwards `react-native-webview` captures from JS to the Dari Android and iOS SDKs (3.9.0 or later).
