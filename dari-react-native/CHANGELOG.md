@@ -1,4 +1,4 @@
-## Unreleased
+## 0.2.0
 
 - `dari()` (`@easyhooon/react-native-dari/rollipop`): Rollipop plugin with the same alias as `withDari`.
 
