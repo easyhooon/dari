@@ -1,6 +1,6 @@
 {
   "name": "@easyhooon/react-native-dari",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Capture react-native-webview bridge messages into the Dari Android and iOS SDKs",
   "license": "Apache-2.0",
   "author": "Lee jihun",
