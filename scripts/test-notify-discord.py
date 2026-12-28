@@ -99,8 +99,8 @@ class NotifyDiscordTest(unittest.TestCase):
     def test_identifiers_are_inline_code_and_payload_limits_are_checked(self):
         payload = module.run(self.now, self.scarf, self.stats, (35, 6, ("react_native_0.2.0", 3)), None)
         self.assertIn("`react_native_0.2.0`", payload["embeds"][0]["fields"][2]["value"])
-        self.assertEqual(module.code_label("a`b\nc"), "`ab c`")
-        self.assertLessEqual(len(module.code_label("a" * 1024)), 202)
+        self.assertEqual(module.code_label("a`b\nc"), "`ab c` (표시용 축약)")
+        self.assertEqual(module.code_label("a" * 1024), "`" + "a" * 199 + "…` (표시용 축약)")
         module.validate_payload(payload)
         payload["embeds"][0]["fields"][0]["value"] = "x" * 1025
         with self.assertRaisesRegex(ValueError, "limits or mentions"):

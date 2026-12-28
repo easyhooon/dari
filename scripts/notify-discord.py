@@ -102,9 +102,11 @@ def delta(value: int, previous, today: dt.date) -> str:
 
 
 def code_label(value: str) -> str:
-    # Keep GitHub tag names literal, on a single line, and within field limits.
-    label = " ".join(value.replace("`", "").split())[:200]
-    return f"`{label or '(이름 없음)'}`"
+    # Keep tags in inline code and visibly mark changes needed for display limits.
+    label = " ".join(value.replace("`", "").split())
+    display = label if len(label) <= 200 else f"{label[:199]}…"
+    suffix = " (표시용 축약)" if display != value else ""
+    return f"`{display or '(이름 없음)'}`{suffix}"
 
 
 def validate_payload(payload):
