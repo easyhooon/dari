@@ -17,6 +17,7 @@ HEADER = ["observed_utc", "stars", "installer_downloads"]
 INSTALLER_SUFFIXES = (".dmg", ".exe", ".msi")
 KST = dt.timezone(dt.timedelta(hours=9))
 USER_AGENT = "dari-daily-stats/1.0"
+EMBED_COLOR = 0x4A90E2
 
 _spec = importlib.util.spec_from_file_location("update_downloads", Path(__file__).with_name("update-downloads.py"))
 update_downloads = importlib.util.module_from_spec(_spec)
@@ -100,7 +101,26 @@ def delta(value: int, previous, today: dt.date) -> str:
     return f"{label} {value - old:+,}"
 
 
-def build_message(now, scarf_rows, stats_rows, latest, scarf_status=None):
+def code_label(value: str) -> str:
+    # Keep GitHub tag names literal, on a single line, and within field limits.
+    label = " ".join(value.replace("`", "").split())[:200]
+    return f"`{label or '(이름 없음)'}`"
+
+
+def validate_payload(payload):
+    embed, = payload["embeds"]
+    fields = embed["fields"]
+    lengths = [(embed["title"], 256), (embed["description"], 4096), (embed["footer"]["text"], 2048)]
+    lengths.extend((field[key], limit) for field in fields for key, limit in (("name", 256), ("value", 1024)))
+    # Count UTF-16 code units conservatively for Discord's character limits.
+    sizes = [(len(value.encode("utf-16-le")) // 2, limit) for value, limit in lengths]
+    if (payload["allowed_mentions"] != {"parse": []} or len(fields) > 25
+            or any(not size or size > limit for size, limit in sizes)
+            or sum(size for size, _ in sizes) > 6000):
+        raise ValueError("Invalid Discord stats embed limits or mentions")
+
+
+def build_payload(now, scarf_rows, stats_rows, latest, scarf_status=None):
     today = now.date()
     scarf_today, scarf_prev = split_today(scarf_rows, today)
     stats_today, stats_prev = split_today(stats_rows, today)
@@ -116,33 +136,35 @@ def build_message(now, scarf_rows, stats_rows, latest, scarf_status=None):
         scarf_line = "• 30일 요청 합계: 정확한 수치 없음 (배지 축약값으로 수집 건너뜀)"
     elif scarf_status == "failed":
         scarf_line = "• 30일 요청 합계: 오늘 샘플 실패"
-    lines = [
-        f"📊 **Dari 일일 통계 — {local.month}월 {local.day}일**",
-        f"-# {local:%Y-%m-%d %H:%M} KST 관측",
-        "",
-        "**Maven Central (Scarf)**",
-        scarf_line,
-        "• 대상: `io.github.easyhooon:dari`",
-        "",
-        "**GitHub**",
-        f"• Stars: **{stars:,}개** ({delta(stars, star_prev, today)})",
-        "",
-        "**데스크톱 앱 설치 파일**",
+    desktop_lines = [
         f"• 누적 다운로드: **{installers:,}회** ({delta(installers, installer_prev, today)})",
     ]
     if latest:
-        lines.append(f"• 최신 버전 {latest[0]}: **{latest[1]:,}회**")
-    lines += [
-        "",
-        "_Scarf 수치는 POM·메타데이터·자동 도구 요청이 섞인 30일 이동 합계로, 사용자 수가 아니며 약 1주 늦게 반영됩니다. "
-        "변화량은 그날 다운로드 수가 아닙니다. 설치 파일 횟수는 .dmg/.exe/.msi 기준이며 인앱 업데이터·재다운로드를 포함합니다._",
-    ]
-    return "\n".join(lines)
+        desktop_lines.append(f"• 최신 버전 {code_label(latest[0])}: **{latest[1]:,}회**")
+    payload = {
+        "allowed_mentions": {"parse": []},
+        "embeds": [{
+            "title": f"📊 Dari 일일 통계 — {local.month}월 {local.day}일",
+            "description": f"{local:%Y-%m-%d %H:%M} KST 관측",
+            "color": EMBED_COLOR,
+            "fields": [
+                {"name": "📦 Maven Central (Scarf)", "value": f"{scarf_line}\n• 대상: `io.github.easyhooon:dari`", "inline": False},
+                {"name": "⭐ GitHub", "value": f"• Stars: **{stars:,}개** ({delta(stars, star_prev, today)})", "inline": False},
+                {"name": "🖥️ 데스크톱 앱 설치 파일", "value": "\n".join(desktop_lines), "inline": False},
+            ],
+            "footer": {
+                "text": "Scarf 수치는 POM·메타데이터·자동 도구 요청이 섞인 30일 이동 합계로, 사용자 수가 아니며 약 1주 늦게 반영됩니다. "
+                        "변화량은 그날 다운로드 수가 아닙니다. 설치 파일 횟수는 .dmg/.exe/.msi 기준이며 인앱 업데이터·재다운로드를 포함합니다.",
+            },
+        }],
+    }
+    validate_payload(payload)
+    return payload
 
 
-def post_discord(webhook: str, content: str):
+def post_discord(webhook: str, payload):
     url = webhook + ("&" if "?" in webhook else "?") + "wait=true"
-    body = json.dumps({"content": content, "allowed_mentions": {"parse": []}}).encode()
+    body = json.dumps(payload).encode()
     request = urllib.request.Request(
         url, data=body, method="POST",
         headers={"Content-Type": "application/json", "User-Agent": USER_AGENT},
@@ -157,13 +179,13 @@ def run(now, scarf_path: Path, stats_path: Path, repo_stats, webhook: str | None
     rows.append((now, stars, installers))
     rows.sort()
     write_stats(stats_path, rows)
-    message = build_message(now, update_downloads.read_history(scarf_path), rows, latest, scarf_status)
+    payload = build_payload(now, update_downloads.read_history(scarf_path), rows, latest, scarf_status)
     if webhook:
-        sent = post_discord(webhook, message)
+        sent = post_discord(webhook, payload)
         print(f"Discord accepted message {sent['id']} at {sent['timestamp']}")
     else:
-        print(message)
-    return message
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return payload
 
 
 if __name__ == "__main__":
@@ -172,7 +194,7 @@ if __name__ == "__main__":
     parser.add_argument("--stats-path", type=Path, default=ROOT / "docs" / "repo-stats-daily.csv")
     parser.add_argument("--repo", default=REPO)
     parser.add_argument("--scarf-status", choices=("observed", "rounded", "failed"))
-    parser.add_argument("--dry-run", action="store_true", help="print the message instead of posting it")
+    parser.add_argument("--dry-run", action="store_true", help="print the embed payload instead of posting it")
     args = parser.parse_args()
     webhook = None if args.dry_run else os.environ.get("DISCORD_WEBHOOK_URL")
     if not args.dry_run and not webhook:
